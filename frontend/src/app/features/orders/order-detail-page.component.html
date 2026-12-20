@@ -57,6 +57,10 @@
             {{ order.grandTotal | currency : 'INR' : 'symbol' : '1.2-2' }}
           </div>
         </div>
+        <div *ngIf="order.notes" style="grid-column: 1 / -1;">
+          <div class="detail-item__label">Staff Notes</div>
+          <div class="detail-item__value">{{ order.notes }}</div>
+        </div>
       </div>
 
       <div class="mt-4" *ngIf="allowedNextStatuses.length > 0">
@@ -89,6 +93,7 @@
               <th class="text-right">Qty</th>
               <th class="text-right">Unit Price</th>
               <th class="text-right">Line Total</th>
+              <th *ngIf="isPendingOrder" class="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -99,16 +104,83 @@
                 </a>
                 <div class="form-hint mono" *ngIf="item.sku">{{ item.sku }}</div>
               </td>
-              <td class="text-right mono">{{ item.quantity }}</td>
+              <td class="text-right mono">
+                <ng-container *ngIf="isPendingOrder; else readOnlyQtyTpl">
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    class="form-control"
+                    style="width: 72px; display: inline-block; text-align: right;"
+                    [(ngModel)]="itemQuantities[item.orderItemId]"
+                    [attr.aria-label]="'Quantity for ' + (item.productName || item.productId)"
+                  />
+                </ng-container>
+                <ng-template #readOnlyQtyTpl>{{ item.quantity }}</ng-template>
+              </td>
               <td class="text-right mono">
                 {{ item.unitPrice | currency : 'INR' : 'symbol' : '1.2-2' }}
               </td>
               <td class="text-right mono">
                 <strong>{{ item.lineTotal | currency : 'INR' : 'symbol' : '1.2-2' }}</strong>
               </td>
+              <td *ngIf="isPendingOrder" class="text-right">
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    [disabled]="itemBusy"
+                    (click)="updateItemQuantity(item)"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--sm"
+                    [disabled]="itemBusy || order.items.length <= 1"
+                    (click)="removeItem(item)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div *ngIf="isPendingOrder && activeProducts.length > 0" class="panel__body" style="border-top: 1px solid var(--border-subtle);">
+        <div class="detail-item__label" style="margin-bottom: 8px;">Add Item to Pending Order</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <select
+            class="form-control"
+            style="flex: 1; min-width: 190px;"
+            [(ngModel)]="newProductId"
+            aria-label="Select product to add"
+          >
+            <option [ngValue]="0" disabled>Select active product...</option>
+            <option *ngFor="let p of activeProducts" [ngValue]="p.productId">
+              {{ p.productName }} ({{ p.sku }}) — {{ p.stockQuantity }} left
+            </option>
+          </select>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            style="width: 84px;"
+            [(ngModel)]="newProductQuantity"
+            aria-label="Quantity to add"
+          />
+          <button
+            type="button"
+            class="btn btn--primary btn--sm"
+            [disabled]="itemBusy || newProductId < 1"
+            (click)="addItemToPendingOrder()"
+          >
+            + Add Item
+          </button>
+        </div>
       </div>
     </section>
 

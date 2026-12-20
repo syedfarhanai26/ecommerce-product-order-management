@@ -27,12 +27,14 @@ describe('AppComponent', () => {
     expect(compiled.textContent).toContain('Orders');
   });
 
-  it('should display the demo banner when mock mode is enabled', () => {
+  it('should disable demo mode banner and show Production MySQL API in production', () => {
     const config = TestBed.inject(AppConfigService);
     config.setMockMode(true);
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Development Demo Mode');
+    expect(config.isMockMode).toBeFalse();
+    expect(compiled.textContent).toContain('Production MySQL API');
+    expect(compiled.textContent).not.toContain('Development Demo Mode');
   });
 });

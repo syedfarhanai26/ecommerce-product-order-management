@@ -1,3 +1,5 @@
+import { environment } from '../../../environments/environment';
+
 export interface ApiErrorPayload {
   timestamp?: string;
   status?: number;
@@ -19,7 +21,9 @@ export function extractErrorMessage(err: unknown, fallback = 'An unexpected erro
     };
 
     if (anyErr.status === 0) {
-      return 'Cannot reach the backend API at http://localhost:8080/api. Confirm Spring Boot is running or switch to Demo Mock Mode.';
+      return environment.production
+        ? 'Cannot reach the backend API right now. Please wait a few seconds and retry if the server is waking up.'
+        : `Cannot reach the backend API at ${environment.apiBaseUrl}. Confirm Spring Boot is running or switch to Demo Mock Mode.`;
     }
 
     if (anyErr.error && typeof anyErr.error === 'object') {

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, delay, map, of, throwError } from 'rxjs';
 import { AppConfigService } from '../../config/app-config.service';
 import {
+  CreateOrderItemRequest,
   CreateOrderRequest,
   ORDER_STATUS_TRANSITIONS,
   OrderItem,
@@ -208,5 +209,125 @@ export class MockOrderService {
       return throwError(() => new Error(`Order #${orderId} was not found.`));
     }
     return of(found.statusHistory.map((h) => ({ ...h }))).pipe(delay(100));
+  }
+
+  addOrderItem(orderId: number, payload: CreateOrderItemRequest): Observable<SalesOrder> {
+    const index = this.store.orders.findIndex((o) => o.orderId === orderId);
+    if (index === -1) {
+      return throwError(() => new Error(`Order #${orderId} was not found.`));
+    }
+    const order = this.store.orders[index];
+    if (order.status !== 'PENDING') {
+      return throwError(() => new Error('Items can only be modified while the order is PENDING.'));
+    }
+    const qty = Math.floor(Number(payload.quantity));
+    if (!Number.isFinite(qty) || qty < 1) {
+      return throwError(() => new Error('Quantity must be at least 1.'));
+    }
+    const pIdx = this.store.products.findIndex((p) => p.productId === Number(payload.productId));
+    if (pIdx === -1 || !this.store.products[pIdx].active) {
+      return throwError(() => new Error('Selected product is unavailable or inactive.'));
+    }
+    const product = this.store.products[pIdx];
+    if (product.stockQuantity < qty) {
+      return throwError(
+        () => new Error(`Insufficient stock for "${product.productName}" (available: ${product.stockQuantity}).`)
+      );
+    }
+
+    this.store.products[pIdx] = { ...product, stockQuantity: product.stockQuantity - qty };
+    const existingItem = order.items.find((i) => i.productId === product.productId);
+    if (existingItem) {
+      existingItem.quantity += qty;
+      existingItem.lineTotal = Number((existingItem.unitPrice * existingItem.quantity).toFixed(2));
+    } else {
+      order.items.push({
+        orderItemId: this.store.nextOrderItemId++,
+        orderId,
+        productId: product.productId,
+        productName: product.productName,
+        sku: product.sku,
+        quantity: qty,
+        unitPrice: product.unitPrice,
+        lineTotal: Number((product.unitPrice * qty).toFixed(2))
+      });
+    }
+    return of(this.recalculateMockOrder(order)).pipe(delay(120));
+  }
+
+  updateOrderItemQuantity(
+    orderId: number,
+    orderItemId: number,
+    quantity: number
+  ): Observable<SalesOrder> {
+    const index = this.store.orders.findIndex((o) => o.orderId === orderId);
+    if (index === -1) {
+      return throwError(() => new Error(`Order #${orderId} was not found.`));
+    }
+    const order = this.store.orders[index];
+    if (order.status !== 'PENDING') {
+      return throwError(() => new Error('Items can only be modified while the order is PENDING.'));
+    }
+    const item = order.items.find((i) => i.orderItemId === orderItemId);
+    if (!item) {
+      return throwError(() => new Error(`Order item #${orderItemId} was not found.`));
+    }
+    const newQty = Math.floor(Number(quantity));
+    if (!Number.isFinite(newQty) || newQty < 1) {
+      return throwError(() => new Error('Quantity must be at least 1.'));
+    }
+    const delta = newQty - item.quantity;
+    const pIdx = this.store.products.findIndex((p) => p.productId === item.productId);
+    if (pIdx !== -1) {
+      const product = this.store.products[pIdx];
+      if (delta > 0 && product.stockQuantity < delta) {
+        return throwError(
+          () => new Error(`Insufficient stock for "${product.productName}" (available: ${product.stockQuantity}).`)
+        );
+      }
+      this.store.products[pIdx] = { ...product, stockQuantity: product.stockQuantity - delta };
+    }
+    item.quantity = newQty;
+    item.lineTotal = Number((item.unitPrice * newQty).toFixed(2));
+    return of(this.recalculateMockOrder(order)).pipe(delay(120));
+  }
+
+  removeOrderItem(orderId: number, orderItemId: number): Observable<SalesOrder> {
+    const index = this.store.orders.findIndex((o) => o.orderId === orderId);
+    if (index === -1) {
+      return throwError(() => new Error(`Order #${orderId} was not found.`));
+    }
+    const order = this.store.orders[index];
+    if (order.status !== 'PENDING') {
+      return throwError(() => new Error('Items can only be modified while the order is PENDING.'));
+    }
+    if (order.items.length <= 1) {
+      return throwError(() => new Error('An order must retain at least one item. Cancel the order instead.'));
+    }
+    const itemIdx = order.items.findIndex((i) => i.orderItemId === orderItemId);
+    if (itemIdx === -1) {
+      return throwError(() => new Error(`Order item #${orderItemId} was not found.`));
+    }
+    const [removed] = order.items.splice(itemIdx, 1);
+    const pIdx = this.store.products.findIndex((p) => p.productId === removed.productId);
+    if (pIdx !== -1) {
+      const product = this.store.products[pIdx];
+      this.store.products[pIdx] = {
+        ...product,
+        stockQuantity: product.stockQuantity + removed.quantity
+      };
+    }
+    return of(this.recalculateMockOrder(order)).pipe(delay(120));
+  }
+
+  private recalculateMockOrder(order: SalesOrder): SalesOrder {
+    order.subtotal = Number(order.items.reduce((sum, i) => sum + i.lineTotal, 0).toFixed(2));
+    order.taxAmount = Number((order.subtotal * this.config.taxRate).toFixed(2));
+    order.grandTotal = Number((order.subtotal + order.taxAmount).toFixed(2));
+    return {
+      ...order,
+      items: order.items.map((i) => ({ ...i })),
+      statusHistory: order.statusHistory.map((h) => ({ ...h }))
+    };
   }
 }

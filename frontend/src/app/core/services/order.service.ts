@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AppConfigService } from '../config/app-config.service';
 import {
+  CreateOrderItemRequest,
   CreateOrderRequest,
   OrderStatusHistoryEntry,
   SalesOrder,
@@ -44,5 +45,27 @@ export class OrderService {
 
   getHistory(orderId: number): Observable<OrderStatusHistoryEntry[]> {
     return this.config.isMockMode ? this.mock.getHistory(orderId) : this.api.getHistory(orderId);
+  }
+
+  addOrderItem(orderId: number, payload: CreateOrderItemRequest): Observable<SalesOrder> {
+    return this.config.isMockMode
+      ? this.mock.addOrderItem(orderId, payload)
+      : this.api.addOrderItem(orderId, payload);
+  }
+
+  updateOrderItemQuantity(
+    orderId: number,
+    orderItemId: number,
+    quantity: number
+  ): Observable<SalesOrder> {
+    return this.config.isMockMode
+      ? this.mock.updateOrderItemQuantity(orderId, orderItemId, quantity)
+      : this.api.updateOrderItemQuantity(orderId, orderItemId, quantity);
+  }
+
+  removeOrderItem(orderId: number, orderItemId: number): Observable<SalesOrder> {
+    return this.config.isMockMode
+      ? this.mock.removeOrderItem(orderId, orderItemId)
+      : this.api.removeOrderItem(orderId, orderItemId);
   }
 }

@@ -1,0 +1,5 @@
+target/
+*.log
+.mvn/timing.properties
+src/main/resources/application-local.properties
+src/main/resources/application-secret*.properties

@@ -33,6 +33,7 @@ export interface SalesOrder {
   customerEmail?: string;
   orderDate: string;
   status: OrderStatus;
+  notes?: string;
   subtotal: number;
   taxAmount: number;
   grandTotal: number;
@@ -98,6 +99,7 @@ export interface SalesOrderDto {
   };
   orderDate?: string;
   status?: OrderStatus;
+  notes?: string | null;
   subtotal?: number;
   taxAmount?: number;
   grandTotal?: number;
@@ -118,6 +120,7 @@ export function mapOrderFromDto(dto: SalesOrderDto): SalesOrder {
     customerEmail: dto.customerEmail ?? dto.customer?.email,
     orderDate: dto.orderDate ?? new Date().toISOString(),
     status: dto.status ?? 'PENDING',
+    notes: dto.notes ?? undefined,
     subtotal: Number(dto.subtotal ?? 0),
     taxAmount: Number(dto.taxAmount ?? 0),
     grandTotal: Number(dto.grandTotal ?? 0),

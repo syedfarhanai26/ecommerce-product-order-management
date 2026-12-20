@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { AppConfigService } from '../../config/app-config.service';
 import {
+  CreateOrderItemRequest,
   CreateOrderRequest,
   OrderStatusHistoryDto,
   OrderStatusHistoryEntry,
@@ -66,5 +67,27 @@ export class OrderApiService {
         }))
       )
     );
+  }
+
+  addOrderItem(orderId: number, payload: CreateOrderItemRequest): Observable<SalesOrder> {
+    return this.http
+      .post<SalesOrderDto>(`${this.baseUrl}/${orderId}/items`, payload)
+      .pipe(map(mapOrderFromDto));
+  }
+
+  updateOrderItemQuantity(
+    orderId: number,
+    orderItemId: number,
+    quantity: number
+  ): Observable<SalesOrder> {
+    return this.http
+      .patch<SalesOrderDto>(`${this.baseUrl}/${orderId}/items/${orderItemId}`, { quantity })
+      .pipe(map(mapOrderFromDto));
+  }
+
+  removeOrderItem(orderId: number, orderItemId: number): Observable<SalesOrder> {
+    return this.http
+      .delete<SalesOrderDto>(`${this.baseUrl}/${orderId}/items/${orderItemId}`)
+      .pipe(map(mapOrderFromDto));
   }
 }

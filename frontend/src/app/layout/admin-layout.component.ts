@@ -7,6 +7,7 @@ import { AppConfigService } from '../core/config/app-config.service';
 })
 export class AdminLayoutComponent {
   sidebarOpen = false;
+  readonly isProduction = this.config.isProduction;
   readonly useMockData$ = this.config.useMockData$;
   readonly apiBaseUrl = this.config.apiBaseUrl;
 

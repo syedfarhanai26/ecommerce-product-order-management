@@ -60,4 +60,24 @@ describe('OrderApiService', () => {
     expect(req.request.body).toEqual({ status: 'CONFIRMED', remarks: 'Verified' });
     req.flush({ orderId: 101, customerId: 5, status: 'CONFIRMED', subtotal: 1000, taxAmount: 0, grandTotal: 1000 });
   });
+
+  it('should support adding and updating pending order items', () => {
+    service.addOrderItem(101, { productId: 12, quantity: 3 }).subscribe((order) => {
+      expect(order.grandTotal).toBe(1600);
+    });
+
+    const addReq = httpMock.expectOne(`${config.apiBaseUrl}/orders/101/items`);
+    expect(addReq.request.method).toBe('POST');
+    expect(addReq.request.body).toEqual({ productId: 12, quantity: 3 });
+    addReq.flush({ orderId: 101, customerId: 5, status: 'PENDING', subtotal: 1600, taxAmount: 0, grandTotal: 1600 });
+
+    service.updateOrderItemQuantity(101, 201, 4).subscribe((order) => {
+      expect(order.subtotal).toBe(2000);
+    });
+
+    const patchReq = httpMock.expectOne(`${config.apiBaseUrl}/orders/101/items/201`);
+    expect(patchReq.request.method).toBe('PATCH');
+    expect(patchReq.request.body).toEqual({ quantity: 4 });
+    patchReq.flush({ orderId: 101, customerId: 5, status: 'PENDING', subtotal: 2000, taxAmount: 0, grandTotal: 2000 });
+  });
 });

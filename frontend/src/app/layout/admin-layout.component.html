@@ -111,34 +111,41 @@
       </div>
 
       <div class="topbar__right">
-        <ng-container *ngIf="useMockData$ | async as isMock; else liveModeBadge">
-          <span class="mode-pill mode-pill--mock">
-            Demo Mock Mode (In-Memory)
-          </span>
-          <button
-            type="button"
-            class="btn btn--secondary btn--sm"
-            (click)="toggleDataSourceMode()"
-          >
-            Switch to Live API
-          </button>
-        </ng-container>
-        <ng-template #liveModeBadge>
+        <ng-container *ngIf="isProduction; else devModeToggleTpl">
           <span class="mode-pill mode-pill--api">
-            Live API: {{ apiBaseUrl }}
+            Production MySQL API
           </span>
-          <button
-            type="button"
-            class="btn btn--secondary btn--sm"
-            (click)="toggleDataSourceMode()"
-          >
-            Use Demo Mode
-          </button>
+        </ng-container>
+        <ng-template #devModeToggleTpl>
+          <ng-container *ngIf="useMockData$ | async as isMock; else liveModeBadge">
+            <span class="mode-pill mode-pill--mock">
+              Demo Mock Mode (In-Memory)
+            </span>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              (click)="toggleDataSourceMode()"
+            >
+              Switch to Live API
+            </button>
+          </ng-container>
+          <ng-template #liveModeBadge>
+            <span class="mode-pill mode-pill--api">
+              Live API: {{ apiBaseUrl }}
+            </span>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              (click)="toggleDataSourceMode()"
+            >
+              Use Demo Mode
+            </button>
+          </ng-template>
         </ng-template>
       </div>
     </header>
 
-    <div *ngIf="useMockData$ | async" class="demo-banner" role="status">
+    <div *ngIf="!isProduction && (useMockData$ | async)" class="demo-banner" role="status">
       <span>
         <strong>Development Demo Mode:</strong> Displaying temporary in-memory sample records.
         Changes are <strong>not</strong> persisted to MySQL. Connect Spring Boot at
