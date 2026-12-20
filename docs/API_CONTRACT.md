@@ -1,139 +1,93 @@
-# API Contract (UNFINISHED DRAFT TEMPLATE)
+# API Contract — E-Commerce Product Catalogue and Order Administration System
 
-> **STATUS: UNFINISHED TEMPLATE — DO NOT IMPLEMENT AGAINST THIS YET.**
+> **STATUS: FINALIZED FOR BACKEND IMPLEMENTATION (`feature/qureshi-backend`) & ALIGNED WITH ANGULAR FRONTEND (`origin/feature/farhan-frontend`).**
 >
-> This file is a starter template created during the Foundation phase.
-> No backend endpoints exist yet. Exact URLs, field names, validation rules, status enums, and response payloads will be filled in and confirmed once the official assignment field specifications and backend entity models are finalized.
+> Verified against the Spring Boot `4.0.10` controllers (`CategoryController`, `ProductController`, `CustomerController`, `OrderController`, `DashboardController`), MockMvc integration tests (`ApiIntegrationTest`), and Angular `HttpClient` services (`core/services/api/*`).
 
 ---
 
-## What Is an API Contract? (Quick Guide)
+## 1. General Conventions
 
-An **API Contract** is a shared agreement between the **Frontend (Angular)** and **Backend (Spring Boot)**:
-- It lists the exact URL each screen will call (e.g., `/api/...`).
-- It defines the HTTP method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
-- It defines the exact JSON fields sent in the request and returned in the response.
-- It defines how validation and business-rule errors are formatted so the frontend can display helpful messages to staff.
-
----
-
-## 1. General Conventions `[TBD]`
-
-- **Base URL (local dev):** `http://localhost:8080/api` *(TBD — confirm port and prefix)*
+- **Base URL (local dev):** `http://localhost:8080/api`
+- **CORS Allowed Origins:** Configurable via `app.cors.allowed-origins` (default `http://localhost:4200`)
 - **Content-Type:** `application/json`
-- **Date/Time Format:** ISO-8601 (e.g., `2026-12-20T10:30:00`) *(TBD)*
-- **Standard Error Response Structure:** `[TBD — e.g., timestamp, status, error, message, fieldErrors]`
+- **Date/Time Format:** ISO-8601 UTC (`java.time.Instant`, e.g., `2026-12-20T09:15:00Z`)
+- **Monetary Precision:** 2-decimal numbers rounded with `RoundingMode.HALF_UP` (`DECIMAL(12, 2)` in MySQL)
+- **Configured Tax Rate:** `app.tax-rate=0.00` by default (configurable via `APP_TAX_RATE` or `application-local.properties`)
+- **Low-Stock Threshold:** `app.low-stock-threshold=10` (active products with `stockQuantity <= threshold`)
 
----
-
-## 2. Category Endpoints `[TBD — Draft]`
-
-| Action | Method | Endpoint | Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| List all categories | `GET` | `/api/categories` | `TBD` | Optional filter by `active` |
-| Get category by ID | `GET` | `/api/categories/{categoryId}` | `TBD` | |
-| Create category | `POST` | `/api/categories` | `TBD` | Requires `categoryName` |
-| Update category | `PUT` | `/api/categories/{categoryId}` | `TBD` | |
-| Activate/Deactivate category | `PATCH` | `/api/categories/{categoryId}/status` | `TBD` | Soft-delete / toggle `active` |
-
-**Expected Fields (subject to assignment spec):**
-- `categoryId`, `categoryName`, `description`, `active`
-
----
-
-## 3. Product Endpoints `[TBD — Draft]`
-
-| Action | Method | Endpoint | Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| List products | `GET` | `/api/products` | `TBD` | Optional search / category / active filters |
-| Get product by ID | `GET` | `/api/products/{productId}` | `TBD` | |
-| Create product | `POST` | `/api/products` | `TBD` | Validate unique `SKU`, `unitPrice >= 0`, `stockQuantity >= 0` |
-| Update product | `PUT` | `/api/products/{productId}` | `TBD` | |
-| Adjust stock / status | `PATCH` | `/api/products/{productId}/...` | `TBD` | Must prevent negative stock |
-| Deactivate / Archive product | `DELETE` or `PATCH` | `/api/products/{productId}` | `TBD` | Must NOT break historical `OrderItem` references |
-
-**Expected Fields (subject to assignment spec):**
-- `productId`, `productName`, `SKU`, `categoryId`, `unitPrice`, `stockQuantity`, `active`
-
----
-
-## 4. Customer Endpoints `[TBD — Draft]`
-
-| Action | Method | Endpoint | Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| List customers | `GET` | `/api/customers` | `TBD` | |
-| Get customer by ID | `GET` | `/api/customers/{customerId}` | `TBD` | |
-| Create customer | `POST` | `/api/customers` | `TBD` | |
-| Update customer | `PUT` | `/api/customers/{customerId}` | `TBD` | |
-
-**Expected Fields (subject to assignment spec):**
-- `customerId`, `customerName`, `email`, `phone`, `address`
-
----
-
-## 5. SalesOrder & OrderItem Endpoints `[TBD — Draft]`
-
-| Action | Method | Endpoint | Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| List orders | `GET` | `/api/orders` | `TBD` | Filter by status/customer/date `[TBD]` |
-| Get order details | `GET` | `/api/orders/{orderId}` | `TBD` | Includes `items` and `statusHistory` |
-| Create order (with items) | `POST` | `/api/orders` | `TBD` | Backend calculates `lineTotal`, `subtotal`, `taxAmount`, `grandTotal` & validates stock |
-| Update order items | `PUT` | `/api/orders/{orderId}` | `TBD` | Recalculates totals & adjusts stock `[TBD by allowed status]` |
-| Update order status / cancel | `PATCH` | `/api/orders/{orderId}/status` | `TBD` | Records status history; restores stock on cancellation |
-| Get order status history | `GET` | `/api/orders/{orderId}/history` | `TBD` | Chronological status transitions |
-
-**Expected Order Fields (subject to assignment spec):**
-- `SalesOrder`: `orderId`, `customerId`, `orderDate`, `status`, `subtotal`, `taxAmount`, `grandTotal`
-- `OrderItem`: `orderItemId`, `orderId`, `productId`, `quantity`, `unitPrice`, `lineTotal`
-
----
-
-## 6. Dashboard Summary Endpoint `[TBD — Optional/Draft]`
-
-| Action | Method | Endpoint | Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| Get dashboard metrics | `GET` | `/api/dashboard` | `TBD` | Counts of products, low-stock items, customers, orders by status |
-
----
-
-## 7. Proposed Frontend DTO Assumptions `[UNCONFIRMED — PENDING QURESHI BACKEND]`
-
-> **Important:** The JSON structures below are **frontend development proposals only**, derived from `PROJECT_GUIDE.md` and `docs/PROJECT_REQUIREMENTS.md`. They are **NOT confirmed backend responses**. Angular services will use adaptable DTO mapping layers so field names or wrapper formats can be adjusted once Qureshi finalizes the Spring Boot controllers.
-
-### 7.1 Standard Error Payload (Proposed)
+### Standard Error Response (`ApiErrorResponse`)
+Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Internal Server Error` (matches Angular `ApiErrorPayload`):
 ```json
 {
   "timestamp": "2026-12-20T09:00:00Z",
-  "status": 400,
-  "error": "Bad Request",
-  "message": "Insufficient stock for SKU-1001",
+  "status": 409,
+  "error": "Conflict",
+  "message": "Insufficient stock for WM-1001 (available: 5, requested: 99)",
   "fieldErrors": {
-    "quantity": "Requested quantity exceeds available stock"
+    "quantity": "Requested quantity exceeds available stock (5)"
   }
 }
 ```
 
-### 7.2 Category DTOs (Proposed)
-- **Response (`GET /api/categories`, `GET /api/categories/{categoryId}`):**
+---
+
+## 2. Category Endpoints (`/api/categories`)
+
+| Action | Method | Endpoint | Success Status | Error Statuses |
+| :--- | :--- | :--- | :--- | :--- |
+| List all categories | `GET` | `/api/categories` | `200 OK` | — |
+| Get category by ID | `GET` | `/api/categories/{categoryId}` | `200 OK` | `404` |
+| Create category | `POST` | `/api/categories` | `201 Created` (`Location` header) | `400`, `409` |
+| Update category | `PUT` | `/api/categories/{categoryId}` | `200 OK` | `400`, `404`, `409` |
+| Delete / deactivate category | `DELETE` | `/api/categories/{categoryId}` | `204 No Content` | `404` |
+
+- **Behavior Note:** `DELETE` physically deletes unreferenced categories, and soft-deactivates (`active = false`) categories that still have linked products.
+- **Request (`CategoryRequest`):** `categoryName` (required, max 120, case-insensitive unique), `description` (optional, max 500), `active` (required boolean).
+```json
+{
+  "categoryName": "Electronics",
+  "description": "Displays, docking stations, and desktop hardware",
+  "active": true
+}
+```
+- **Response (`CategoryResponse`):**
 ```json
 {
   "categoryId": 1,
   "categoryName": "Electronics",
-  "description": "Consumer electronics and accessories",
-  "active": true
-}
-```
-- **Create / Update Request (`POST /api/categories`, `PUT /api/categories/{categoryId}`):**
-```json
-{
-  "categoryName": "Electronics",
-  "description": "Consumer electronics and accessories",
-  "active": true
+  "description": "Displays, docking stations, and desktop hardware",
+  "active": true,
+  "productCount": 2
 }
 ```
 
-### 7.3 Product DTOs (Proposed)
-- **Response (`GET /api/products`, `GET /api/products/{productId}`):**
+---
+
+## 3. Product Endpoints (`/api/products`)
+
+| Action | Method | Endpoint | Success Status | Error Statuses |
+| :--- | :--- | :--- | :--- | :--- |
+| List all products | `GET` | `/api/products` | `200 OK` | — |
+| Get product by ID | `GET` | `/api/products/{productId}` | `200 OK` | `404` |
+| Create product | `POST` | `/api/products` | `201 Created` (`Location` header) | `400`, `404`, `409` |
+| Update product | `PUT` | `/api/products/{productId}` | `200 OK` | `400`, `404`, `409` |
+| Delete / archive product | `DELETE` | `/api/products/{productId}` | `204 No Content` | `404` |
+
+- **Confirmed JSON Property Casing:** Uses lowercase `sku` (normalized uppercase internally on save).
+- **Behavior Note:** `DELETE` physically deletes unreferenced products, and soft-deactivates (`active = false`) products referenced by any historical `OrderItem`.
+- **Request (`ProductRequest`):** `productName` (required, max 150), `sku` (required, max 64, unique), `categoryId` (required), `unitPrice` (required, `>= 0.00`, max 10 integer / 2 decimal digits), `stockQuantity` (required, `>= 0`), `active` (required boolean).
+```json
+{
+  "productName": "Wireless Mouse",
+  "sku": "WM-1001",
+  "categoryId": 1,
+  "unitPrice": 24.99,
+  "stockQuantity": 45,
+  "active": true
+}
+```
+- **Response (`ProductResponse`):**
 ```json
 {
   "productId": 10,
@@ -146,22 +100,30 @@ An **API Contract** is a shared agreement between the **Frontend (Angular)** and
   "active": true
 }
 ```
-> *Note on casing:* Assignment spec lists `SKU`. Frontend adapter will accept either `sku` or `SKU` if the backend serializes either property name.
 
-- **Create / Update Request (`POST /api/products`, `PUT /api/products/{productId}`):**
+---
+
+## 4. Customer Endpoints (`/api/customers`)
+
+| Action | Method | Endpoint | Success Status | Error Statuses |
+| :--- | :--- | :--- | :--- | :--- |
+| List all customers | `GET` | `/api/customers` | `200 OK` | — |
+| Get customer by ID | `GET` | `/api/customers/{customerId}` | `200 OK` | `404` |
+| Create customer | `POST` | `/api/customers` | `201 Created` (`Location` header) | `400`, `409` |
+| Update customer | `PUT` | `/api/customers/{customerId}` | `200 OK` | `400`, `404`, `409` |
+| Delete customer | `DELETE` | `/api/customers/{customerId}` | `204 No Content` | `404`, `409` |
+
+- **Behavior Note:** `email` is normalized lowercase and must be unique (`409 Conflict` on duplicate). Deleting a customer who has existing `SalesOrder` records returns `409 Conflict`.
+- **Request (`CustomerRequest`):**
 ```json
 {
-  "productName": "Wireless Mouse",
-  "sku": "WM-1001",
-  "categoryId": 1,
-  "unitPrice": 24.99,
-  "stockQuantity": 45,
-  "active": true
+  "customerName": "Asha Retailers",
+  "email": "orders@asharetailers.example",
+  "phone": "+91-9876543210",
+  "address": "42 MG Road, Bengaluru"
 }
 ```
-
-### 7.4 Customer DTOs (Proposed)
-- **Response (`GET /api/customers`, `GET /api/customers/{customerId}`):**
+- **Response (`CustomerResponse`):**
 ```json
 {
   "customerId": 5,
@@ -171,39 +133,58 @@ An **API Contract** is a shared agreement between the **Frontend (Angular)** and
   "address": "42 MG Road, Bengaluru"
 }
 ```
-- **Create / Update Request (`POST /api/customers`, `PUT /api/customers/{customerId}`):**
-```json
-{
-  "customerName": "Asha Retailers",
-  "email": "orders@asharetailers.example",
-  "phone": "+91-9876543210",
-  "address": "42 MG Road, Bengaluru"
-}
-```
 
-### 7.5 SalesOrder, OrderItem & Status History DTOs (Proposed)
+---
+
+## 5. SalesOrder, OrderItem & Status History Endpoints (`/api/orders`)
+
+| Action | Method | Endpoint | Success Status | Error Statuses |
+| :--- | :--- | :--- | :--- | :--- |
+| List all orders | `GET` | `/api/orders` | `200 OK` | — |
+| Get order details | `GET` | `/api/orders/{orderId}` | `200 OK` | `404` |
+| Create order (multi-item) | `POST` | `/api/orders` | `201 Created` (`Location` header) | `400`, `404`, `409` |
+| Update order status | `PATCH` | `/api/orders/{orderId}/status` | `200 OK` | `400`, `404`, `409` |
+| Cancel order (via DELETE) | `DELETE` | `/api/orders/{orderId}` | `204 No Content` | `404`, `409` |
+| Get order status history | `GET` | `/api/orders/{orderId}/history` | `200 OK` | `404` |
+| Replace pending order items | `PUT` | `/api/orders/{orderId}/items` | `200 OK` | `400`, `404`, `409` |
+| Add item to pending order | `POST` | `/api/orders/{orderId}/items` | `200 OK` | `400`, `404`, `409` |
+| Update pending item quantity | `PATCH` | `/api/orders/{orderId}/items/{orderItemId}` | `200 OK` | `400`, `404`, `409` |
+| Remove pending order item | `DELETE` | `/api/orders/{orderId}/items/{orderItemId}` | `200 OK` | `404`, `409` |
+
+### Supported `OrderStatus` Transitions
+- `PENDING` → `CONFIRMED`, `CANCELLED`
+- `CONFIRMED` → `PROCESSING`, `CANCELLED`
+- `PROCESSING` → `SHIPPED`, `CANCELLED`
+- `SHIPPED` → `DELIVERED`
+- `DELIVERED` → *(terminal)*
+- `CANCELLED` → *(terminal)*
+
+### Business Rules Summary
+- Orders start as `PENDING`, validate active products and sufficient stock inside a single `@Transactional` boundary, deduct stock immediately, snapshot `Product.unitPrice`, compute `lineTotal`, `subtotal`, `taxAmount`, `grandTotal`, and record the initial `OrderStatusHistory` row.
+- Item editing (`PUT/POST/PATCH/DELETE .../items`) is restricted to `PENDING` orders and adjusts product stock strictly by quantity deltas.
+- Transitioning to `CANCELLED` (via `PATCH /status` or `DELETE /api/orders/{orderId}`) restores reserved stock **exactly once**. Duplicate cancellation fails with `409 Conflict`.
+
+### Sample Payloads
 - **Create Order Request (`POST /api/orders`):**
 ```json
 {
   "customerId": 5,
   "items": [
-    {
-      "productId": 10,
-      "quantity": 2
-    }
-  ]
+    { "productId": 10, "quantity": 2 }
+  ],
+  "notes": "Priority desk delivery"
 }
 ```
-> *Note:* Frontend sends `customerId` and item `{ productId, quantity }`. Backend remains the authority for `unitPrice`, `lineTotal`, `subtotal`, `taxAmount`, `grandTotal`, and stock validation.
-
-- **Order Response (`GET /api/orders`, `GET /api/orders/{orderId}`):**
+- **Order Response (`SalesOrderResponse`):**
 ```json
 {
   "orderId": 101,
   "customerId": 5,
   "customerName": "Asha Retailers",
+  "customerEmail": "orders@asharetailers.example",
   "orderDate": "2026-12-20T09:15:00Z",
   "status": "PENDING",
+  "notes": "Priority desk delivery",
   "subtotal": 49.98,
   "taxAmount": 0.00,
   "grandTotal": 49.98,
@@ -226,12 +207,11 @@ An **API Contract** is a shared agreement between the **Frontend (Angular)** and
       "previousStatus": null,
       "status": "PENDING",
       "changedAt": "2026-12-20T09:15:00Z",
-      "remarks": "Order created"
+      "remarks": "Priority desk delivery"
     }
   ]
 }
 ```
-
 - **Update Order Status Request (`PATCH /api/orders/{orderId}/status`):**
 ```json
 {
@@ -242,8 +222,41 @@ An **API Contract** is a shared agreement between the **Frontend (Angular)** and
 
 ---
 
-## 8. Next Steps to Finalize This Contract
+## 6. Dashboard Summary Endpoint (`/api/dashboard`)
 
-1. Confirm exact field names (`sku` vs `SKU`), status enum values, and tax rate configuration from the L&T EduTech assignment specification and Qureshi's backend.
-2. Add verified HTTP status codes (`200`, `201`, `400`, `404`, `409`) and actual Postman response samples as Qureshi implements each Spring Boot controller.
-3. Keep this file synchronized whenever any endpoint changes.
+| Action | Method | Endpoint | Success Status |
+| :--- | :--- | :--- | :--- |
+| Get dashboard metrics | `GET` | `/api/dashboard` | `200 OK` |
+
+- **Response (`DashboardSummaryResponse`):**
+```json
+{
+  "totalProducts": 10,
+  "activeProducts": 9,
+  "totalCategories": 5,
+  "activeCategories": 4,
+  "totalCustomers": 5,
+  "totalOrders": 3,
+  "totalSalesAmount": 39394.00,
+  "lowStockCount": 4,
+  "orderStatusSummary": [
+    { "status": "PENDING", "count": 1 },
+    { "status": "CONFIRMED", "count": 1 },
+    { "status": "PROCESSING", "count": 0 },
+    { "status": "SHIPPED", "count": 0 },
+    { "status": "DELIVERED", "count": 0 },
+    { "status": "CANCELLED", "count": 1 }
+  ],
+  "recentOrders": [],
+  "lowStockProducts": []
+}
+```
+- **Frontend Alignment Note:** `DashboardSummaryResponse` matches Farhan's `DashboardSummary` TypeScript interface 1-to-1. Angular's `DashboardApiService` can call `GET /api/dashboard` directly (or aggregate via `forkJoin`), and `ProductResponse` uses lowercase `sku` which `mapProductFromDto` reads directly.
+
+---
+
+## 7. Integration Status & Synchronization Rules
+
+1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) have been merged onto `integration/deployment`.
+2. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against the configured backend `apiBaseUrl`.
+3. Keep this file synchronized whenever any endpoint, DTO field, or CORS/tax configuration changes.
