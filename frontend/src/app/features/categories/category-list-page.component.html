@@ -1,0 +1,108 @@
+<app-page-header
+  eyebrow="Catalogue"
+  title="Product Categories"
+  subtitle="Organize products into structured categories and manage active availability."
+>
+  <a routerLink="/categories/new" class="btn btn--primary">+ Add Category</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading categories..."
+  [errorMessage]="errorMessage"
+  [successMessage]="successMessage"
+  (retry)="loadCategories()"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading && (!errorMessage || categories.length > 0)">
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <input
+        type="search"
+        class="form-control"
+        [(ngModel)]="searchTerm"
+        placeholder="Search categories by name or description..."
+        aria-label="Search categories"
+      />
+    </div>
+    <div>
+      <select class="form-control" [(ngModel)]="statusFilter" aria-label="Filter by status">
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active Only</option>
+        <option value="INACTIVE">Inactive Only</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap" *ngIf="filteredCategories.length > 0; else emptyTpl">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Category Name</th>
+          <th>Description</th>
+          <th>Status</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let category of filteredCategories">
+          <td class="mono">#{{ category.categoryId }}</td>
+          <td>
+            <a [routerLink]="['/categories', category.categoryId]">
+              <strong>{{ category.categoryName }}</strong>
+            </a>
+          </td>
+          <td>{{ category.description || '—' }}</td>
+          <td>
+            <app-status-badge
+              [label]="category.active ? 'Active' : 'Inactive'"
+              [tone]="category.active ? 'success' : 'neutral'"
+            ></app-status-badge>
+          </td>
+          <td class="text-right">
+            <div class="row-actions">
+              <a [routerLink]="['/categories', category.categoryId]" class="btn btn--secondary btn--sm">
+                View
+              </a>
+              <a [routerLink]="['/categories', category.categoryId, 'edit']" class="btn btn--secondary btn--sm">
+                Edit
+              </a>
+              <button
+                type="button"
+                class="btn btn--danger btn--sm"
+                (click)="requestDelete(category)"
+              >
+                {{ category.active ? 'Deactivate' : 'Delete' }}
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #emptyTpl>
+    <app-state-banner
+      [empty]="true"
+      emptyTitle="No matching categories"
+      emptyMessage="No categories match your current search or filter."
+      [showRetry]="false"
+    >
+      <a empty-action routerLink="/categories/new" class="btn btn--primary btn--sm mt-3">
+        Create Category
+      </a>
+    </app-state-banner>
+  </ng-template>
+</section>
+
+<app-confirm-dialog
+  [open]="!!pendingDelete"
+  title="Confirm Category Action"
+  [message]="deleteDialogMessage"
+  confirmLabel="Confirm"
+  [danger]="true"
+  [busy]="deleting"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>

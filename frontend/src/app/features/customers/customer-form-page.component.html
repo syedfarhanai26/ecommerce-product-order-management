@@ -1,0 +1,104 @@
+<app-page-header
+  eyebrow="Directory / Customers"
+  [title]="isEditMode ? 'Edit Customer' : 'Add Customer'"
+  [subtitle]="
+    isEditMode
+      ? 'Update customer contact information and billing/shipping address.'
+      : 'Register a new customer record for sales orders.'
+  "
+>
+  <a routerLink="/customers" class="btn btn--secondary">Back to Customers</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading customer record..."
+  [errorMessage]="errorMessage"
+  [showRetry]="false"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading">
+  <div class="panel__header">
+    <h2 class="panel__title">Customer Profile</h2>
+  </div>
+  <div class="panel__body">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="customerName" class="form-label">Customer Name *</label>
+          <input
+            id="customerName"
+            type="text"
+            class="form-control"
+            formControlName="customerName"
+            placeholder="e.g., Asha Retail Electronics"
+          />
+          <span
+            class="form-error"
+            *ngIf="form.controls.customerName.touched && form.controls.customerName.invalid"
+          >
+            Enter a valid customer name (at least 2 characters).
+          </span>
+        </div>
+
+        <div class="form-field">
+          <label for="email" class="form-label">Email Address *</label>
+          <input
+            id="email"
+            type="email"
+            class="form-control"
+            formControlName="email"
+            placeholder="orders@company.com"
+          />
+          <span
+            class="form-error"
+            *ngIf="form.controls.email.touched && form.controls.email.invalid"
+          >
+            Enter a valid email address.
+          </span>
+        </div>
+
+        <div class="form-field">
+          <label for="phone" class="form-label">Phone Number *</label>
+          <input
+            id="phone"
+            type="tel"
+            class="form-control"
+            formControlName="phone"
+            placeholder="+91-98450-11223"
+          />
+          <span
+            class="form-error"
+            *ngIf="form.controls.phone.touched && form.controls.phone.invalid"
+          >
+            Enter a valid phone number (7–20 digits/symbols).
+          </span>
+        </div>
+
+        <div class="form-field form-field--full">
+          <label for="address" class="form-label">Address *</label>
+          <textarea
+            id="address"
+            rows="3"
+            class="form-control"
+            formControlName="address"
+            placeholder="Street address, city, state, postal code"
+          ></textarea>
+          <span
+            class="form-error"
+            *ngIf="form.controls.address.touched && form.controls.address.invalid"
+          >
+            Enter a complete address (at least 5 characters).
+          </span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a routerLink="/customers" class="btn btn--secondary">Cancel</a>
+        <button type="submit" class="btn btn--primary" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Customer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

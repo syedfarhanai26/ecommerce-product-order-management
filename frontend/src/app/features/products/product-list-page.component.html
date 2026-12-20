@@ -1,0 +1,128 @@
+<app-page-header
+  eyebrow="Catalogue"
+  title="Product Catalogue"
+  subtitle="Manage SKUs, pricing, category assignments, stock levels, and active product status."
+>
+  <a routerLink="/products/new" class="btn btn--primary">+ Add Product</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading product catalogue..."
+  [errorMessage]="errorMessage"
+  [successMessage]="successMessage"
+  (retry)="loadData()"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading && (!errorMessage || products.length > 0)">
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <input
+        type="search"
+        class="form-control"
+        [(ngModel)]="searchTerm"
+        placeholder="Search by product name or SKU..."
+        aria-label="Search products"
+      />
+    </div>
+    <div>
+      <select class="form-control" [(ngModel)]="selectedCategoryId" aria-label="Filter by category">
+        <option value="ALL">All Categories</option>
+        <option *ngFor="let cat of categories" [value]="cat.categoryId">
+          {{ cat.categoryName }}
+        </option>
+      </select>
+    </div>
+    <div>
+      <select class="form-control" [(ngModel)]="statusFilter" aria-label="Filter by product status">
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active Only</option>
+        <option value="INACTIVE">Inactive Only</option>
+        <option value="LOW_STOCK">Low Stock (&lt;= 10)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap" *ngIf="filteredProducts.length > 0; else emptyTpl">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Product Name</th>
+          <th>Category</th>
+          <th class="text-right">Unit Price</th>
+          <th class="text-right">Stock</th>
+          <th>Status</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let product of filteredProducts">
+          <td class="mono">{{ product.sku }}</td>
+          <td>
+            <a [routerLink]="['/products', product.productId]">
+              <strong>{{ product.productName }}</strong>
+            </a>
+          </td>
+          <td>{{ product.categoryName || ('Category #' + product.categoryId) }}</td>
+          <td class="text-right mono">
+            {{ product.unitPrice | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </td>
+          <td class="text-right">
+            <app-status-badge
+              [label]="product.stockQuantity + ' units'"
+              [tone]="stockTone(product)"
+            ></app-status-badge>
+          </td>
+          <td>
+            <app-status-badge
+              [label]="product.active ? 'Active' : 'Inactive'"
+              [tone]="product.active ? 'success' : 'neutral'"
+            ></app-status-badge>
+          </td>
+          <td class="text-right">
+            <div class="row-actions">
+              <a [routerLink]="['/products', product.productId]" class="btn btn--secondary btn--sm">
+                View
+              </a>
+              <a [routerLink]="['/products', product.productId, 'edit']" class="btn btn--secondary btn--sm">
+                Edit
+              </a>
+              <button
+                type="button"
+                class="btn btn--danger btn--sm"
+                (click)="requestDelete(product)"
+              >
+                {{ product.active ? 'Deactivate' : 'Delete' }}
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #emptyTpl>
+    <app-state-banner
+      [empty]="true"
+      emptyTitle="No matching products"
+      emptyMessage="Try clearing your search filters or add a new product to the catalogue."
+      [showRetry]="false"
+    >
+      <a empty-action routerLink="/products/new" class="btn btn--primary btn--sm mt-3">
+        Add Product
+      </a>
+    </app-state-banner>
+  </ng-template>
+</section>
+
+<app-confirm-dialog
+  [open]="!!pendingDelete"
+  title="Deactivate or Remove Product"
+  [message]="deleteDialogMessage"
+  confirmLabel="Confirm"
+  [danger]="true"
+  [busy]="deleting"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>

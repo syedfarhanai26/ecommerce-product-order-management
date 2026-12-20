@@ -1,0 +1,183 @@
+<app-page-header
+  eyebrow="Operations / Orders"
+  title="Create Sales Order"
+  subtitle="Select an existing customer, add one or more active products, and review live total previews."
+>
+  <a routerLink="/orders" class="btn btn--secondary">Back to Orders</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading customers and active products..."
+  [errorMessage]="errorMessage"
+  [showRetry]="false"
+></app-state-banner>
+
+<form *ngIf="!loading" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+  <section class="panel mb-4">
+    <div class="panel__header">
+      <h2 class="panel__title">1. Customer &amp; Order Notes</h2>
+    </div>
+    <div class="panel__body">
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="customerId" class="form-label">Customer *</label>
+          <select id="customerId" class="form-control" formControlName="customerId">
+            <option [ngValue]="0" disabled>Select a customer...</option>
+            <option *ngFor="let customer of customers" [ngValue]="customer.customerId">
+              {{ customer.customerName }} ({{ customer.email }})
+            </option>
+          </select>
+          <span
+            class="form-error"
+            *ngIf="form.controls.customerId.touched && form.controls.customerId.hasError('min')"
+          >
+            Please select a customer.
+          </span>
+        </div>
+
+        <div class="form-field">
+          <label for="notes" class="form-label">Staff Remarks (Optional)</label>
+          <input
+            id="notes"
+            type="text"
+            class="form-control"
+            formControlName="notes"
+            placeholder="e.g., Priority dispatch requested"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel mb-4">
+    <div class="panel__header">
+      <h2 class="panel__title">2. Order Line Items</h2>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="addItemRow()">
+        + Add Product Row
+      </button>
+    </div>
+
+    <div class="table-wrap" formArrayName="items">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="min-width: 260px;">Product *</th>
+            <th class="text-right">Unit Price</th>
+            <th class="text-right">Stock Preview</th>
+            <th style="width: 130px;">Quantity *</th>
+            <th class="text-right">Line Total</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of itemsArray.controls; let i = index" [formGroupName]="i">
+            <td>
+              <select
+                class="form-control"
+                formControlName="productId"
+                [attr.aria-label]="'Select product for row ' + (i + 1)"
+              >
+                <option [ngValue]="0" disabled>Select active product...</option>
+                <option *ngFor="let product of activeProducts" [ngValue]="product.productId">
+                  {{ product.productName }} ({{ product.sku }})
+                </option>
+              </select>
+              <span
+                class="form-error"
+                *ngIf="row.get('productId')?.touched && row.get('productId')?.hasError('min')"
+              >
+                Select a product.
+              </span>
+            </td>
+            <td class="text-right mono">
+              {{ lineUnitPrice(row) | currency : 'INR' : 'symbol' : '1.2-2' }}
+            </td>
+            <td class="text-right">
+              <ng-container *ngIf="lineAvailableStock(row) !== null; else noStockPreviewTpl">
+                <app-status-badge
+                  [label]="lineAvailableStock(row) + ' available'"
+                  [tone]="exceedsPreviewStock(row) ? 'danger' : 'neutral'"
+                ></app-status-badge>
+              </ng-container>
+              <ng-template #noStockPreviewTpl>—</ng-template>
+            </td>
+            <td>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                class="form-control"
+                formControlName="quantity"
+                [attr.aria-label]="'Quantity for row ' + (i + 1)"
+              />
+              <span
+                class="form-error"
+                *ngIf="row.get('quantity')?.touched && row.get('quantity')?.invalid"
+              >
+                Enter integer &ge; 1.
+              </span>
+              <span class="form-error" *ngIf="exceedsPreviewStock(row)">
+                Exceeds preview stock (backend validates on submit).
+              </span>
+            </td>
+            <td class="text-right mono">
+              <strong>{{ lineTotal(row) | currency : 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </td>
+            <td class="text-right">
+              <button
+                type="button"
+                class="btn btn--secondary btn--sm"
+                [disabled]="itemsArray.length <= 1"
+                (click)="removeItemRow(i)"
+              >
+                Remove
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">3. Totals Preview &amp; Submit</h2>
+    </div>
+    <div class="panel__body">
+      <div class="detail-grid">
+        <div>
+          <div class="detail-item__label">Subtotal (Preview)</div>
+          <div class="detail-item__value mono">
+            {{ subtotalPreview | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+        <div>
+          <div class="detail-item__label">
+            Configured Tax ({{ config.taxRate * 100 | number : '1.0-2' }}%)
+          </div>
+          <div class="detail-item__value mono">
+            {{ taxPreview | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+        <div>
+          <div class="detail-item__label">Grand Total (Preview)</div>
+          <div class="detail-item__value mono" style="font-size: 18px; font-weight: 700;">
+            {{ grandTotalPreview | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+      </div>
+
+      <p class="form-hint mt-3">
+        Note: Totals, tax calculation, and stock availability checks shown here are frontend previews only. The Spring Boot backend performs authoritative calculations and transactional stock validation when saving the order.
+      </p>
+
+      <div class="form-actions">
+        <a routerLink="/orders" class="btn btn--secondary">Cancel</a>
+        <button type="submit" class="btn btn--primary" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Submitting Order...' : 'Submit Sales Order' }}
+        </button>
+      </div>
+    </div>
+  </section>
+</form>

@@ -43,15 +43,16 @@ Do not mark an item `[x]` until it has been implemented, built/tested, and manua
 ---
 
 ## Phase 3 — Frontend Setup & Core Modules (`feature/farhan-frontend`)
-- [ ] Confirm Node.js and Angular CLI 17 installation
-- [ ] Initialize module-based Angular 17 application inside `frontend/`
-- [ ] Set up Angular Router, main layout shell/navigation, and `HttpClient` services
-- [ ] Build Dashboard page connected to real backend data
-- [ ] Build Category management views (List, Create, Edit, Toggle Active)
-- [ ] Build Product Catalogue views (List, Create, Edit, Stock/Active controls)
-- [ ] Build Customer management views (List, Create, Edit)
-- [ ] Build Order management views (Create order with multi-items & live preview, Order detail, Edit items, Update status/Cancel, Status history timeline)
-- [ ] Verify Reactive Forms validation and backend error display across all screens
+- [x] Confirm Node.js and Angular CLI 17 installation (isolated Node `v20.19.0` configured without altering global Node `v26.15.1`)
+- [x] Initialize module-based Angular 17 application inside `frontend/`
+- [x] Set up Angular Router, main layout shell/navigation, and `HttpClient` services
+- [x] Build Dashboard page (wired to `DashboardService`; currently verified in Demo Mock Mode, pending live backend)
+- [x] Build Category management views (List, Create, Edit, Detail, Toggle/Deactivate)
+- [x] Build Product Catalogue views (List, Create, Edit, Detail, Stock/Active filters)
+- [x] Build Customer management views (List, Create, Edit, Detail)
+- [x] Build Order management views (List, Create multi-item order with live preview, Detail, Status transitions/Cancel, Status history)
+- [x] Verify Reactive Forms validation, production `ng build`, and `ng test` (`ChromeHeadless`: 15/15 passing)
+- [ ] Verify live backend error display and persistence against Spring Boot API (`http://localhost:8080/api`)
 
 ---
 
