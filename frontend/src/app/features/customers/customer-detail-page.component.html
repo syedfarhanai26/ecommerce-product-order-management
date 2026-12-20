@@ -1,0 +1,96 @@
+<app-page-header
+  eyebrow="Directory / Customer Details"
+  [title]="customer ? customer.customerName : 'Customer Details'"
+  subtitle="View contact details and orders associated with this customer."
+>
+  <a routerLink="/customers" class="btn btn--secondary">Back to Customers</a>
+  <a
+    *ngIf="customer"
+    [routerLink]="['/customers', customer.customerId, 'edit']"
+    class="btn btn--primary"
+  >
+    Edit Customer
+  </a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading customer profile..."
+  [errorMessage]="errorMessage"
+  [showRetry]="false"
+></app-state-banner>
+
+<ng-container *ngIf="!loading && !errorMessage && customer">
+  <section class="panel mb-4">
+    <div class="panel__header">
+      <h2 class="panel__title">Contact Information</h2>
+      <a routerLink="/orders/new" [queryParams]="{ customerId: customer.customerId }" class="btn btn--secondary btn--sm">
+        + New Order for Customer
+      </a>
+    </div>
+    <div class="panel__body">
+      <div class="detail-grid">
+        <div>
+          <div class="detail-item__label">Customer ID</div>
+          <div class="detail-item__value mono">#{{ customer.customerId }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Customer Name</div>
+          <div class="detail-item__value">{{ customer.customerName }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Email</div>
+          <div class="detail-item__value">{{ customer.email }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Phone</div>
+          <div class="detail-item__value mono">{{ customer.phone }}</div>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <div class="detail-item__label">Address</div>
+          <div class="detail-item__value">{{ customer.address }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">Customer Orders ({{ customerOrders.length }})</h2>
+    </div>
+    <div class="table-wrap" *ngIf="customerOrders.length > 0; else noOrdersTpl">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Order Date</th>
+            <th>Status</th>
+            <th class="text-right">Grand Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of customerOrders">
+            <td>
+              <a [routerLink]="['/orders', order.orderId]" class="mono">#{{ order.orderId }}</a>
+            </td>
+            <td>{{ order.orderDate | date : 'medium' }}</td>
+            <td>
+              <app-status-badge
+                [label]="order.status"
+                [tone]="statusTone(order.status)"
+              ></app-status-badge>
+            </td>
+            <td class="text-right mono">
+              {{ order.grandTotal | currency : 'INR' : 'symbol' : '1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noOrdersTpl>
+      <div class="state-box">
+        <p class="state-box__message">No orders have been placed for this customer yet.</p>
+      </div>
+    </ng-template>
+  </section>
+</ng-container>

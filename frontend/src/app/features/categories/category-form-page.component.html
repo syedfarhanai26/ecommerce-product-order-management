@@ -1,0 +1,83 @@
+<app-page-header
+  eyebrow="Catalogue / Categories"
+  [title]="isEditMode ? 'Edit Category' : 'Add Category'"
+  [subtitle]="
+    isEditMode
+      ? 'Update category details and active availability.'
+      : 'Create a new product category for the catalogue.'
+  "
+>
+  <a routerLink="/categories" class="btn btn--secondary">Back to Categories</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading category..."
+  [errorMessage]="errorMessage"
+  [showRetry]="false"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading">
+  <div class="panel__header">
+    <h2 class="panel__title">Category Details</h2>
+  </div>
+  <div class="panel__body">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="form-field form-field--full">
+          <label for="categoryName" class="form-label">Category Name *</label>
+          <input
+            id="categoryName"
+            type="text"
+            class="form-control"
+            formControlName="categoryName"
+            placeholder="e.g., Computer Peripherals"
+          />
+          <span
+            class="form-error"
+            *ngIf="form.controls.categoryName.touched && form.controls.categoryName.hasError('required')"
+          >
+            Category name is required.
+          </span>
+          <span
+            class="form-error"
+            *ngIf="form.controls.categoryName.touched && form.controls.categoryName.hasError('minlength')"
+          >
+            Category name must be at least 2 characters.
+          </span>
+        </div>
+
+        <div class="form-field form-field--full">
+          <label for="description" class="form-label">Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            class="form-control"
+            formControlName="description"
+            placeholder="Short summary of products belonging to this category..."
+          ></textarea>
+          <span
+            class="form-error"
+            *ngIf="form.controls.description.touched && form.controls.description.hasError('maxlength')"
+          >
+            Description cannot exceed 500 characters.
+          </span>
+        </div>
+
+        <div class="form-field form-field--full">
+          <label class="checkbox-row">
+            <input type="checkbox" formControlName="active" />
+            <span>Active category (available when adding or filtering products)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a routerLink="/categories" class="btn btn--secondary">Cancel</a>
+        <button type="submit" class="btn btn--primary" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Category' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

@@ -1,0 +1,96 @@
+<app-page-header
+  eyebrow="Catalogue / Category Details"
+  [title]="category ? category.categoryName : 'Category Details'"
+  subtitle="View category metadata and products assigned to this category."
+>
+  <a routerLink="/categories" class="btn btn--secondary">Back to Categories</a>
+  <a
+    *ngIf="category"
+    [routerLink]="['/categories', category.categoryId, 'edit']"
+    class="btn btn--primary"
+  >
+    Edit Category
+  </a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading category details..."
+  [errorMessage]="errorMessage"
+  [showRetry]="false"
+></app-state-banner>
+
+<ng-container *ngIf="!loading && !errorMessage && category">
+  <section class="panel mb-4">
+    <div class="panel__header">
+      <h2 class="panel__title">Category Information</h2>
+      <app-status-badge
+        [label]="category.active ? 'Active' : 'Inactive'"
+        [tone]="category.active ? 'success' : 'neutral'"
+      ></app-status-badge>
+    </div>
+    <div class="panel__body">
+      <div class="detail-grid">
+        <div>
+          <div class="detail-item__label">Category ID</div>
+          <div class="detail-item__value mono">#{{ category.categoryId }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Category Name</div>
+          <div class="detail-item__value">{{ category.categoryName }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Linked Products</div>
+          <div class="detail-item__value">{{ linkedProducts.length }}</div>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <div class="detail-item__label">Description</div>
+          <div class="detail-item__value">{{ category.description || 'No description provided.' }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">Products in this Category</h2>
+      <a routerLink="/products/new" class="btn btn--secondary btn--sm">+ Add Product</a>
+    </div>
+    <div class="table-wrap" *ngIf="linkedProducts.length > 0; else noProductsTpl">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Product Name</th>
+            <th class="text-right">Unit Price</th>
+            <th class="text-right">Stock</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let product of linkedProducts">
+            <td class="mono">{{ product.sku }}</td>
+            <td>
+              <a [routerLink]="['/products', product.productId]">{{ product.productName }}</a>
+            </td>
+            <td class="text-right mono">
+              {{ product.unitPrice | currency : 'INR' : 'symbol' : '1.2-2' }}
+            </td>
+            <td class="text-right mono">{{ product.stockQuantity }}</td>
+            <td>
+              <app-status-badge
+                [label]="product.active ? 'Active' : 'Inactive'"
+                [tone]="product.active ? 'success' : 'neutral'"
+              ></app-status-badge>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noProductsTpl>
+      <div class="state-box">
+        <p class="state-box__message">No products are assigned to this category yet.</p>
+      </div>
+    </ng-template>
+  </section>
+</ng-container>

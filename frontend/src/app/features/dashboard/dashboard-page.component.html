@@ -1,0 +1,165 @@
+<app-page-header
+  eyebrow="Overview"
+  title="Operations Dashboard"
+  subtitle="Centralized visibility across product catalogue, stock levels, customers, and sales orders."
+>
+  <a routerLink="/orders/new" class="btn btn--primary">+ Create Order</a>
+  <a routerLink="/products/new" class="btn btn--secondary">+ Add Product</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading dashboard metrics..."
+  [errorMessage]="errorMessage"
+  (retry)="loadSummary()"
+></app-state-banner>
+
+<ng-container *ngIf="!loading && !errorMessage && summary">
+  <section class="stats-grid" aria-label="Key Metrics">
+    <app-stat-card
+      label="Total Products"
+      [value]="summary.totalProducts"
+      [hint]="summary.activeProducts + ' active in catalogue'"
+      tone="accent"
+    ></app-stat-card>
+
+    <app-stat-card
+      label="Total Categories"
+      [value]="summary.totalCategories"
+      [hint]="summary.activeCategories + ' active categories'"
+    ></app-stat-card>
+
+    <app-stat-card
+      label="Total Customers"
+      [value]="summary.totalCustomers"
+      hint="Registered B2B / retail accounts"
+    ></app-stat-card>
+
+    <app-stat-card
+      label="Total Orders"
+      [value]="summary.totalOrders"
+      hint="Across all statuses"
+    ></app-stat-card>
+
+    <app-stat-card
+      label="Sales Summary"
+      [value]="(summary.totalSalesAmount | currency : 'INR' : 'symbol' : '1.2-2') ?? '₹0.00'"
+      hint="Non-cancelled orders grand total"
+      tone="success"
+    ></app-stat-card>
+
+    <app-stat-card
+      label="Low-Stock Products"
+      [value]="summary.lowStockCount"
+      hint="Active products with <= 10 units"
+      [tone]="summary.lowStockCount > 0 ? 'warning' : 'default'"
+    ></app-stat-card>
+  </section>
+
+  <section class="panel mb-4">
+    <div class="panel__header">
+      <h2 class="panel__title">Order Status Summary</h2>
+      <a routerLink="/orders" class="btn btn--secondary btn--sm">View All Orders</a>
+    </div>
+    <div class="panel__body">
+      <div class="stats-grid" style="margin-bottom: 0;">
+        <div
+          *ngFor="let item of summary.orderStatusSummary"
+          class="stat-card"
+          style="padding: 12px 14px;"
+        >
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <app-status-badge [label]="item.status" [tone]="statusTone(item.status)"></app-status-badge>
+            <strong style="font-size: 20px;">{{ item.count }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel__header">
+        <h2 class="panel__title">Recent Orders</h2>
+        <a routerLink="/orders" class="btn btn--secondary btn--sm">Manage Orders</a>
+      </div>
+      <div class="table-wrap" *ngIf="summary.recentOrders.length > 0; else noOrdersTpl">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th class="text-right">Grand Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of summary.recentOrders">
+              <td>
+                <a [routerLink]="['/orders', order.orderId]" class="mono">#{{ order.orderId }}</a>
+              </td>
+              <td>{{ order.customerName || ('Customer #' + order.customerId) }}</td>
+              <td>
+                <app-status-badge
+                  [label]="order.status"
+                  [tone]="statusTone(order.status)"
+                ></app-status-badge>
+              </td>
+              <td class="text-right mono">
+                {{ order.grandTotal | currency : 'INR' : 'symbol' : '1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noOrdersTpl>
+        <div class="state-box">
+          <p class="state-box__message">No orders recorded yet.</p>
+        </div>
+      </ng-template>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <h2 class="panel__title">Low-Stock Product Overview</h2>
+        <a routerLink="/products" class="btn btn--secondary btn--sm">View Catalogue</a>
+      </div>
+      <div class="table-wrap" *ngIf="summary.lowStockProducts.length > 0; else healthyStockTpl">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU</th>
+              <th class="text-right">Stock</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let product of summary.lowStockProducts">
+              <td>
+                <a [routerLink]="['/products', product.productId]">{{ product.productName }}</a>
+              </td>
+              <td class="mono">{{ product.sku }}</td>
+              <td class="text-right">
+                <app-status-badge
+                  [label]="product.stockQuantity + ' left'"
+                  [tone]="product.stockQuantity === 0 ? 'danger' : 'warning'"
+                ></app-status-badge>
+              </td>
+              <td>
+                <a [routerLink]="['/products', product.productId, 'edit']" class="btn btn--secondary btn--sm">
+                  Restock
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #healthyStockTpl>
+        <div class="state-box">
+          <p class="state-box__message">All active products have healthy stock levels (&gt; 10 units).</p>
+        </div>
+      </ng-template>
+    </section>
+  </div>
+</ng-container>

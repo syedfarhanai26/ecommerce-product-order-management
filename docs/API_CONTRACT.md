@@ -96,9 +96,154 @@ An **API Contract** is a shared agreement between the **Frontend (Angular)** and
 
 ---
 
-## 7. Next Steps to Finalize This Contract
+## 7. Proposed Frontend DTO Assumptions `[UNCONFIRMED — PENDING QURESHI BACKEND]`
 
-1. Confirm exact field names and status values from the L&T EduTech assignment specification.
-2. Confirm the tax rate configuration rule.
-3. Add concrete JSON request/response examples and HTTP status codes (`200`, `201`, `400`, `404`, `409`) as Qureshi implements each backend controller.
-4. Keep this file synchronized whenever any endpoint changes.
+> **Important:** The JSON structures below are **frontend development proposals only**, derived from `PROJECT_GUIDE.md` and `docs/PROJECT_REQUIREMENTS.md`. They are **NOT confirmed backend responses**. Angular services will use adaptable DTO mapping layers so field names or wrapper formats can be adjusted once Qureshi finalizes the Spring Boot controllers.
+
+### 7.1 Standard Error Payload (Proposed)
+```json
+{
+  "timestamp": "2026-12-20T09:00:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Insufficient stock for SKU-1001",
+  "fieldErrors": {
+    "quantity": "Requested quantity exceeds available stock"
+  }
+}
+```
+
+### 7.2 Category DTOs (Proposed)
+- **Response (`GET /api/categories`, `GET /api/categories/{categoryId}`):**
+```json
+{
+  "categoryId": 1,
+  "categoryName": "Electronics",
+  "description": "Consumer electronics and accessories",
+  "active": true
+}
+```
+- **Create / Update Request (`POST /api/categories`, `PUT /api/categories/{categoryId}`):**
+```json
+{
+  "categoryName": "Electronics",
+  "description": "Consumer electronics and accessories",
+  "active": true
+}
+```
+
+### 7.3 Product DTOs (Proposed)
+- **Response (`GET /api/products`, `GET /api/products/{productId}`):**
+```json
+{
+  "productId": 10,
+  "productName": "Wireless Mouse",
+  "sku": "WM-1001",
+  "categoryId": 1,
+  "categoryName": "Electronics",
+  "unitPrice": 24.99,
+  "stockQuantity": 45,
+  "active": true
+}
+```
+> *Note on casing:* Assignment spec lists `SKU`. Frontend adapter will accept either `sku` or `SKU` if the backend serializes either property name.
+
+- **Create / Update Request (`POST /api/products`, `PUT /api/products/{productId}`):**
+```json
+{
+  "productName": "Wireless Mouse",
+  "sku": "WM-1001",
+  "categoryId": 1,
+  "unitPrice": 24.99,
+  "stockQuantity": 45,
+  "active": true
+}
+```
+
+### 7.4 Customer DTOs (Proposed)
+- **Response (`GET /api/customers`, `GET /api/customers/{customerId}`):**
+```json
+{
+  "customerId": 5,
+  "customerName": "Asha Retailers",
+  "email": "orders@asharetailers.example",
+  "phone": "+91-9876543210",
+  "address": "42 MG Road, Bengaluru"
+}
+```
+- **Create / Update Request (`POST /api/customers`, `PUT /api/customers/{customerId}`):**
+```json
+{
+  "customerName": "Asha Retailers",
+  "email": "orders@asharetailers.example",
+  "phone": "+91-9876543210",
+  "address": "42 MG Road, Bengaluru"
+}
+```
+
+### 7.5 SalesOrder, OrderItem & Status History DTOs (Proposed)
+- **Create Order Request (`POST /api/orders`):**
+```json
+{
+  "customerId": 5,
+  "items": [
+    {
+      "productId": 10,
+      "quantity": 2
+    }
+  ]
+}
+```
+> *Note:* Frontend sends `customerId` and item `{ productId, quantity }`. Backend remains the authority for `unitPrice`, `lineTotal`, `subtotal`, `taxAmount`, `grandTotal`, and stock validation.
+
+- **Order Response (`GET /api/orders`, `GET /api/orders/{orderId}`):**
+```json
+{
+  "orderId": 101,
+  "customerId": 5,
+  "customerName": "Asha Retailers",
+  "orderDate": "2026-12-20T09:15:00Z",
+  "status": "PENDING",
+  "subtotal": 49.98,
+  "taxAmount": 0.00,
+  "grandTotal": 49.98,
+  "items": [
+    {
+      "orderItemId": 201,
+      "orderId": 101,
+      "productId": 10,
+      "productName": "Wireless Mouse",
+      "sku": "WM-1001",
+      "quantity": 2,
+      "unitPrice": 24.99,
+      "lineTotal": 49.98
+    }
+  ],
+  "statusHistory": [
+    {
+      "historyId": 301,
+      "orderId": 101,
+      "previousStatus": null,
+      "status": "PENDING",
+      "changedAt": "2026-12-20T09:15:00Z",
+      "remarks": "Order created"
+    }
+  ]
+}
+```
+
+- **Update Order Status Request (`PATCH /api/orders/{orderId}/status`):**
+```json
+{
+  "status": "CONFIRMED",
+  "remarks": "Stock verified and confirmed by operations staff"
+}
+```
+
+---
+
+## 8. Next Steps to Finalize This Contract
+
+1. Confirm exact field names (`sku` vs `SKU`), status enum values, and tax rate configuration from the L&T EduTech assignment specification and Qureshi's backend.
+2. Add verified HTTP status codes (`200`, `201`, `400`, `404`, `409`) and actual Postman response samples as Qureshi implements each Spring Boot controller.
+3. Keep this file synchronized whenever any endpoint changes.

@@ -1,0 +1,76 @@
+<app-page-header
+  eyebrow="Catalogue / Product Details"
+  [title]="product ? product.productName : 'Product Details'"
+  subtitle="Inspect SKU, unit price, available stock, and active status."
+>
+  <a routerLink="/products" class="btn btn--secondary">Back to Products</a>
+  <a
+    *ngIf="product"
+    [routerLink]="['/products', product.productId, 'edit']"
+    class="btn btn--primary"
+  >
+    Edit Product
+  </a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading product details..."
+  [errorMessage]="errorMessage"
+  [showRetry]="false"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading && !errorMessage && product">
+  <div class="panel__header">
+    <h2 class="panel__title">Product Information</h2>
+    <app-status-badge
+      [label]="product.active ? 'Active' : 'Inactive'"
+      [tone]="product.active ? 'success' : 'neutral'"
+    ></app-status-badge>
+  </div>
+  <div class="panel__body">
+    <div class="detail-grid">
+      <div>
+        <div class="detail-item__label">Product ID</div>
+        <div class="detail-item__value mono">#{{ product.productId }}</div>
+      </div>
+      <div>
+        <div class="detail-item__label">SKU</div>
+        <div class="detail-item__value mono">{{ product.sku }}</div>
+      </div>
+      <div>
+        <div class="detail-item__label">Category</div>
+        <div class="detail-item__value">
+          <a [routerLink]="['/categories', product.categoryId]">
+            {{ product.categoryName || ('Category #' + product.categoryId) }}
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="detail-item__label">Unit Price</div>
+        <div class="detail-item__value mono">
+          {{ product.unitPrice | currency : 'INR' : 'symbol' : '1.2-2' }}
+        </div>
+      </div>
+      <div>
+        <div class="detail-item__label">Available Stock</div>
+        <div class="detail-item__value">
+          <app-status-badge
+            [label]="product.stockQuantity + ' units'"
+            [tone]="
+              product.stockQuantity === 0
+                ? 'danger'
+                : product.stockQuantity <= config.lowStockThreshold
+                ? 'warning'
+                : 'success'
+            "
+          ></app-status-badge>
+        </div>
+      </div>
+    </div>
+
+    <p class="form-hint mt-4">
+      Business Rule: Products linked to existing orders should be deactivated rather than hard-deleted so historical order line items remain intact.
+    </p>
+  </div>
+</section>

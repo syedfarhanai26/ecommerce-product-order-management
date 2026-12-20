@@ -1,0 +1,79 @@
+<app-page-header
+  eyebrow="Directory"
+  title="Customers"
+  subtitle="Maintain retail buyer accounts, contact details, and delivery addresses."
+>
+  <a routerLink="/customers/new" class="btn btn--primary">+ Add Customer</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading customers..."
+  [errorMessage]="errorMessage"
+  (retry)="loadCustomers()"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading && (!errorMessage || customers.length > 0)">
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <input
+        type="search"
+        class="form-control"
+        [(ngModel)]="searchTerm"
+        placeholder="Search by customer name, email, phone, or address..."
+        aria-label="Search customers"
+      />
+    </div>
+  </div>
+
+  <div class="table-wrap" *ngIf="filteredCustomers.length > 0; else emptyTpl">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Customer Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Address</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let customer of filteredCustomers">
+          <td class="mono">#{{ customer.customerId }}</td>
+          <td>
+            <a [routerLink]="['/customers', customer.customerId]">
+              <strong>{{ customer.customerName }}</strong>
+            </a>
+          </td>
+          <td>{{ customer.email }}</td>
+          <td class="mono">{{ customer.phone }}</td>
+          <td>{{ customer.address }}</td>
+          <td class="text-right">
+            <div class="row-actions">
+              <a [routerLink]="['/customers', customer.customerId]" class="btn btn--secondary btn--sm">
+                View
+              </a>
+              <a [routerLink]="['/customers', customer.customerId, 'edit']" class="btn btn--secondary btn--sm">
+                Edit
+              </a>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #emptyTpl>
+    <app-state-banner
+      [empty]="true"
+      emptyTitle="No customers found"
+      emptyMessage="No customer records match your search query."
+      [showRetry]="false"
+    >
+      <a empty-action routerLink="/customers/new" class="btn btn--primary btn--sm mt-3">
+        Add Customer
+      </a>
+    </app-state-banner>
+  </ng-template>
+</section>
