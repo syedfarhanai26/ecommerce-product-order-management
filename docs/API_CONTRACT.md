@@ -9,7 +9,8 @@
 ## 1. General Conventions
 
 - **Base URL (local dev):** `http://localhost:8080/api`
-- **CORS Allowed Origins:** Configurable via `app.cors.allowed-origins` (default `http://localhost:4200`)
+- **Base URL (live Railway production):** `https://backend-production-c4775b05.up.railway.app/api`
+- **CORS Allowed Origins:** Configurable via `app.cors.allowed-origins` (`http://localhost:4200` locally; restricted to `https://frontend-production-142a5b04.up.railway.app` in Railway production)
 - **Content-Type:** `application/json`
 - **Date/Time Format:** ISO-8601 UTC (`java.time.Instant`, e.g., `2026-12-20T09:15:00Z`)
 - **Monetary Precision:** 2-decimal numbers rounded with `RoundingMode.HALF_UP` (`DECIMAL(12, 2)` in MySQL)
@@ -258,5 +259,6 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 ## 7. Integration Status & Synchronization Rules
 
 1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) have been merged onto `integration/deployment`.
-2. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against the configured backend `apiBaseUrl`.
-3. Keep this file synchronized whenever any endpoint, DTO field, or CORS/tax configuration changes.
+2. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
+3. Live integration has been verified against Railway production using both the Angular UI and Newman (`postman/ecommerce-admin-api.postman_collection.json` + `postman/ecommerce-production.postman_environment.json`: 46 requests, 82 assertions, 0 failures).
+4. Keep this file synchronized whenever any endpoint, DTO field, or CORS/tax configuration changes.

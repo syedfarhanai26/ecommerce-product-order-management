@@ -54,19 +54,19 @@ Do not mark an item `[x]` until it has been implemented, built/tested, and manua
 - [x] Build Customer management views (List, Create, Edit, Detail)
 - [x] Build Order management views (List, Create multi-item order with live preview, Detail, Status transitions/Cancel, Status history)
 - [x] Verify Reactive Forms validation, production `ng build`, and `ng test` (`ChromeHeadless`: 15/15 passing)
-- [ ] Verify live backend error display and persistence against Spring Boot API (`http://localhost:8080/api`)
+- [x] Verify live backend error display and persistence against Spring Boot API (`https://backend-production-c4775b05.up.railway.app/api`)
 
 ---
 
 ## Phase 4 — Integration, Testing & Assignment Evidence (`main`)
-- [ ] End-to-end integration testing (Angular + Spring Boot + MySQL 8.4)
-- [ ] Verify all 8 assignment evidence items and save screenshots in `screenshots/`:
+- [x] End-to-end integration testing (Angular + Spring Boot + Railway MySQL 9.7.4; local backend verified on MySQL 8.4)
+- [~] Verify all 8 assignment evidence items and save screenshots in `screenshots/`:
   - [ ] 1. Project setup & folder structure
-  - [ ] 2. Dashboard
-  - [ ] 3. Create operation
-  - [ ] 4. Read/list operation
-  - [ ] 5. Update operation
-  - [ ] 6. Delete / status operation
-  - [ ] 7. Postman API testing
-  - [ ] 8. MySQL tables, records, and relationships
-- [ ] Finalize `README.md` setup instructions and PR merges into `main`
+  - [x] 2. Dashboard (`screenshots/01-production-dashboard.png`)
+  - [x] 3. Create operation (`screenshots/03-order-create-multi-item.png`)
+  - [x] 4. Read/list operation (`screenshots/02-products-catalogue.png`, `screenshots/05-orders-list.png`)
+  - [x] 5. Update operation (`screenshots/04-order-detail-history-cancelled.png` — pending item update + status transition)
+  - [x] 6. Delete / status operation (`screenshots/04-order-detail-history-cancelled.png` — status transition & cancellation)
+  - [ ] 7. Postman API testing (Newman 46/46 verified via CLI; screenshot optional/pending)
+  - [ ] 8. MySQL tables, records, and relationships (SQL verified via CLI; Workbench screenshot optional/pending)
+- [~] Finalize `README.md` setup instructions and PR merges into `main` (`README.md` updated on `integration/deployment`; PR into `main` pending review/merge)

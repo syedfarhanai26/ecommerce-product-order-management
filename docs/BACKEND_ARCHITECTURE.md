@@ -65,3 +65,11 @@ Cross-Cutting:
    - `CategoryService.deleteCategory` deactivates (`active = false`) categories linked to products and physically deletes only unreferenced categories.
    - `ProductService.deleteProduct` deactivates products referenced by any `OrderItem` so historical order lines remain intact.
    - `CustomerService.deleteCustomer` rejects (`409 Conflict`) deletion of customers who have orders.
+
+---
+
+## Production Deployment Architecture (Railway)
+
+- **Runtime Container:** `backend/Dockerfile` compiles the application with `maven:3.9-eclipse-temurin:25-noble` and runs the Spring Boot JAR on `eclipse-temurin:25-jre-noble` with `-Xmx384m` inside Railway's 512 MB service limit.
+- **Networking & Resilience:** Listens on `${PORT}` / `0.0.0.0`, uses bounded HikariCP connections (`DB_POOL_MAX_SIZE=5`, `DB_POOL_MIN_IDLE=1`), and connects exclusively over Railway private networking (`mysql.railway.internal:3306`) to a persistent managed MySQL volume (`MySQL 9.7.4` on Railway; `MySQL 8.4` locally).
+- **Platform Settings (`backend/railway.json`):** Healthcheck at `/api/dashboard` and `sleepApplication: true` to conserve free usage credits.

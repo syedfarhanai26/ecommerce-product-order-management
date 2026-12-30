@@ -23,11 +23,11 @@
 | Stage 11 | Create Antigravity rules and workflows | **Done** | `.agents/rules/farhan-frontend-rules.md`, `.agents/workflows/farhan-frontend-cycle.md`, `.agents/workflows/farhan-frontend-feature.md` |
 | Stage 12–13 | Run builds and tests, fix errors | **Done** | `npm run typecheck`, `npm run build:prod`, `npm run test:ci` (`15 of 15 SUCCESS` in `ChromeHeadless`), and `ng serve` route probes all passed |
 | Stage 14 | Update documentation and frontend progress checklist | **Done** | `frontend/README.md`, `docs/FRONTEND_ARCHITECTURE.md`, `docs/FRONTEND_PROGRESS.md`, `docs/API_CONTRACT.md`, `docs/DEVELOPMENT_CHECKLIST.md` |
+| Stage 15 | Full-stack integration & live Railway deployment (`integration/deployment`) | **Done** | Integrated `GET /api/dashboard`, pending order-item endpoints, disabled Demo Mode in production (`useMockData: false`), added `_redirects` SPA fallback; `typecheck`, `build:prod` (`373.53 kB`), `test:ci` (`16/16`), and live Railway E2E browser checks all passed |
 
 ---
 
-## Remaining Open Items (External / Backend Dependencies)
+## Remaining Open Items
 
-1. **Official Assignment PDF Verification:** No assignment PDF was found in the workspace; cross-check exact field names, tax percentage, and status enum values against the handout once reviewed.
-2. **Backend Integration Testing:** Live HTTP requests against `http://localhost:8080/api` cannot be verified until Qureshi's Spring Boot backend and MySQL 8 database are running.
-3. **Interactive Dev Server Smoke Check:** Production build and headless Karma unit tests ran and passed; live browser walkthrough against the Spring Boot backend will happen during Phase 4 integration.
+1. **Official Assignment PDF Verification:** No assignment PDF was found in the workspace; cross-check exact field names and configured tax rate (`app.tax-rate=0.00`) against the official handout if needed.
+2. **Pull Request Review & Merge to `main`:** Branch `integration/deployment` is ready to be reviewed and merged into `main`.

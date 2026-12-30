@@ -85,3 +85,14 @@ API base URL: `http://localhost:8080/api`
 - **Dashboard:** `GET /api/dashboard`
 
 See `../docs/API_CONTRACT.md` for full payloads and `../postman/ecommerce-admin-api.postman_collection.json` for importable Postman requests.
+
+---
+
+## Railway Production Deployment
+
+Live backend API: `https://backend-production-c4775b05.up.railway.app/api`
+
+- Containerized via `backend/Dockerfile` (`eclipse-temurin:25`, `-Xmx384m`) and configured via `backend/railway.json` (`healthcheckPath: /api/dashboard`, `sleepApplication: true`).
+- Connects over Railway private networking (`mysql.railway.internal:3306`) to managed Railway MySQL (`MySQL 9.7.4`, 500 MB volume).
+- Live Postman/Newman verification against `postman/ecommerce-production.postman_environment.json`: **46 requests, 82 assertions, 0 failures**.
+- See [../DEPLOYMENT.md](../DEPLOYMENT.md) for environment variable names and hosting limits.

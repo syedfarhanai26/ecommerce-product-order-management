@@ -29,3 +29,11 @@
 
 ### Remaining Manual Items
 - Capture GUI screenshots into `screenshots/` (MySQL Workbench tables/records, Postman Desktop run, terminal startup, and frontend+backend integration screens).
+
+---
+
+## Integration & Railway Deployment Update (`integration/deployment`)
+
+- **Integrated Deployment:** Backend deployed to Railway Free Trial (`https://backend-production-c4775b05.up.railway.app`) connected over private networking to managed Railway MySQL (`mysql:9`, verified **MySQL 9.7.4**, 500 MB persistent volume).
+- **Verified Production Config:** `PORT` and `SERVER_ADDRESS=0.0.0.0` binding, strict CORS (`https://frontend-production-142a5b04.up.railway.app`), HikariCP pool bounds (`DB_POOL_MAX_SIZE=5`, `DB_POOL_MIN_IDLE=1`), `-Xmx384m` JVM cap, and `sleepApplication: true`.
+- **Live Newman Verification:** `46` requests, `82` assertions, **`0` failures** against `https://backend-production-c4775b05.up.railway.app/api` using `postman/ecommerce-production.postman_environment.json`, plus persistence verified across a live backend restart.

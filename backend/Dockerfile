@@ -1,15 +1,14 @@
 # =============================================================================
-# Multi-stage Dockerfile for Spring Boot 4.0.10 + Java 25 (512 MB Free Tier Ready)
+# Multi-stage Dockerfile for Spring Boot 4.0.10 + Java 25 (Railway / Docker Ready)
 # =============================================================================
-FROM eclipse-temurin:25-jdk-noble AS build
+FROM maven:3.9-eclipse-temurin-25-noble AS build
 WORKDIR /workspace
 
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B -DskipTests dependency:go-offline
+COPY pom.xml ./
+RUN mvn -B -DskipTests dependency:go-offline
 
 COPY src/ src/
-RUN ./mvnw -B -DskipTests package
+RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre-noble AS runtime
 WORKDIR /app
@@ -21,4 +20,4 @@ RUN chown -R appuser:appgroup /app
 USER appuser
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=70.0", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx384m", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
