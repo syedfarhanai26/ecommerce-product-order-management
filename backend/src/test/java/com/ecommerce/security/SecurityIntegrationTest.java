@@ -151,6 +151,13 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void healthEndpointIsPublicWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void unauthenticatedRequestsToAllProtectedApisReturn401() throws Exception {
         for (String path : List.of(
                 "/api/dashboard",

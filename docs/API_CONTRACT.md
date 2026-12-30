@@ -266,6 +266,7 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 
 | Action | Method | Endpoint | Auth Required | Notes |
 | :--- | :--- | :--- | :--- | :--- |
+| Public Health Check | `GET` | `/api/health` | Public (`permitAll`) | Returns `{"status":"UP"}` with zero sensitive data for platform healthchecks |
 | Administrator Sign In | `POST` | `/api/auth/login` | Public (`permitAll`) | Frontend omits `Authorization` header |
 | CORS Preflight | `OPTIONS` | `/**` | Public (`permitAll`) | Allowed for configured `app.cors.allowed-origins` |
 | Protected Admin APIs | All | `/api/dashboard/**`, `/api/categories/**`, `/api/products/**`, `/api/customers/**`, `/api/orders/**` | `Bearer <token>` (`ROLE_ADMIN`) | Returns `401` if unauthenticated/invalid/expired, `403` without `ADMIN` authority |
@@ -315,5 +316,5 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) were merged onto `main` (`185c05e`).
 2. `feature/qureshi-admin-auth` (merged onto `main` at `8c31ab5`) implements Spring Security + Nimbus JWT authentication (`34/34` JUnit 5 & MockMvc tests passing), aligned with `feature/farhan-admin-auth` Angular login, functional guards, HTTP Bearer interceptor, and logout.
 3. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
-4. **Deployment Prerequisite:** Before deploying the authenticated `main` build to Railway, configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `JWT_SECRET` (`>= 32` bytes) in Railway service variables, and update `backend/railway.json` `healthcheckPath` (currently `/api/dashboard`, which requires `ROLE_ADMIN` JWT auth).
+4. **Deployment Prerequisite:** Before deploying the authenticated `main` build to Railway, configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `JWT_SECRET` (`>= 32` bytes) in Railway service variables (`backend/railway.json` uses the public `healthcheckPath: /api/health`).
 5. Keep this file synchronized whenever any endpoint, DTO field, authentication claim, or CORS/tax configuration changes.

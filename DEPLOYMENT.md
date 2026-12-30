@@ -21,7 +21,7 @@ The **E-Commerce Product Catalogue and Order Administration System** is deployed
 - **Resource Limits:** Up to 512 MB RAM per container service (`-Xmx384m` configured in `backend/Dockerfile`), 500 MB persistent MySQL volume mounted at `/var/lib/mysql`.
 - **Sleep / Wake Behavior:**
   - `frontend`: Served via Railway static website edge hosting (always responsive, zero container usage).
-  - `backend`: `sleepApplication: true` in `backend/railway.json` with healthcheck path `/api/dashboard`. When idle, the backend container sleeps to conserve free usage credits and wakes automatically on incoming HTTP requests (cold start typically takes a few seconds).
+  - `backend`: `sleepApplication: true` in `backend/railway.json` with public healthcheck path `/api/health`. When idle, the backend container sleeps to conserve free usage credits and wakes automatically on incoming HTTP requests (cold start typically takes a few seconds).
   - `MySQL`: `sleepApplication: false` with persistent volume storage so tables and records survive backend restarts and redeploys.
 - **Account Co-Existence:** The pre-existing `mellow-rejoicing` project was left completely untouched.
 
@@ -32,7 +32,7 @@ The **E-Commerce Product Catalogue and Order Administration System** is deployed
 | File | Purpose |
 | --- | --- |
 | `backend/Dockerfile` | Multi-stage Maven build (`maven:3.9-eclipse-temurin:25-noble`) + JRE runtime (`eclipse-temurin:25-jre-noble`) with `-Xmx384m` and `$PORT` binding. |
-| `backend/railway.json` | Configures Railway healthcheck (`/api/dashboard`), restart policy, and `sleepApplication: true`. |
+| `backend/railway.json` | Configures Railway healthcheck (`/api/health`), restart policy, and `sleepApplication: true`. |
 | `backend/src/main/resources/application.properties` | Reads `PORT`, `SERVER_ADDRESS`, `DB_POOL_MAX_SIZE`, `DB_POOL_MIN_IDLE`, `app.tax-rate`, and `app.cors.allowed-origins` from environment variables. |
 | `frontend/src/environments/environment.ts` | Sets production `apiBaseUrl` (`https://backend-production-c4775b05.up.railway.app/api`) and `useMockData: false`. |
 | `frontend/src/_redirects` | SPA fallback rule (`/*    /index.html   200`) registered in `frontend/angular.json` assets so direct route refreshes (`/dashboard`, `/categories`, `/products`, `/customers`, `/orders`) work. |
@@ -55,6 +55,10 @@ Secrets and passwords are stored only in Railway service variables and never com
 - `APP_CORS_ALLOWED_ORIGINS` (`https://frontend-production-142a5b04.up.railway.app`)
 - `DB_POOL_MAX_SIZE` (`5`)
 - `DB_POOL_MIN_IDLE` (`1`)
+- `ADMIN_USERNAME` (administrator sign-in username)
+- `ADMIN_PASSWORD` (administrator password or BCrypt hash)
+- `JWT_SECRET` (HS256 signing key, minimum 32 bytes / 256 bits)
+- `JWT_EXPIRATION` (optional token TTL in seconds, defaults to `3600`)
 
 ### Frontend Build
 - Uses `frontend/src/environments/environment.ts` during `npm run build:prod`, outputting static files to `frontend/dist/ecommerce-admin` (with `browser/` subfolder).
