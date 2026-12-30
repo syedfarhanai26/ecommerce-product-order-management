@@ -1,0 +1,32 @@
+# Render Blueprint — Free Docker Web Service for Spring Boot 4.0.10 Backend
+services:
+  - type: web
+    name: ecommerce-admin-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/dashboard
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: JPA_DDL_AUTO
+        value: validate
+      - key: JPA_SHOW_SQL
+        value: "false"
+      - key: APP_TAX_RATE
+        value: "0.00"
+      - key: APP_LOW_STOCK_THRESHOLD
+        value: "10"
+      - key: DB_POOL_MAX_SIZE
+        value: "5"
+      - key: DB_POOL_MIN_IDLE
+        value: "1"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: APP_CORS_ALLOWED_ORIGINS
+        sync: false

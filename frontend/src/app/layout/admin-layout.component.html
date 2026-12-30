@@ -1,0 +1,160 @@
+<div class="admin-shell">
+  <div
+    *ngIf="sidebarOpen"
+    class="sidebar-backdrop"
+    aria-hidden="true"
+    (click)="closeSidebar()"
+  ></div>
+  <aside class="sidebar" [class.sidebar--open]="sidebarOpen">
+    <div class="sidebar__brand">
+      <span class="sidebar__brand-title">RetailOps Admin</span>
+      <span class="sidebar__brand-sub">Catalogue &amp; Order System</span>
+    </div>
+
+    <nav class="sidebar__nav" aria-label="Main Navigation">
+      <span class="sidebar__section-label">Operations</span>
+
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="sidebar__link--active"
+        class="sidebar__link"
+        (click)="closeSidebar()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+          <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+          <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+        </svg>
+        <span>Dashboard</span>
+      </a>
+
+      <a
+        routerLink="/orders"
+        routerLinkActive="sidebar__link--active"
+        class="sidebar__link"
+        (click)="closeSidebar()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+          <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+          <path d="M9 12h6"></path>
+          <path d="M9 16h4"></path>
+        </svg>
+        <span>Orders</span>
+      </a>
+
+      <span class="sidebar__section-label">Catalogue</span>
+
+      <a
+        routerLink="/products"
+        routerLinkActive="sidebar__link--active"
+        class="sidebar__link"
+        (click)="closeSidebar()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+        <span>Products</span>
+      </a>
+
+      <a
+        routerLink="/categories"
+        routerLinkActive="sidebar__link--active"
+        class="sidebar__link"
+        (click)="closeSidebar()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 6h16M4 12h16M4 18h10"></path>
+        </svg>
+        <span>Categories</span>
+      </a>
+
+      <span class="sidebar__section-label">Directory</span>
+
+      <a
+        routerLink="/customers"
+        routerLinkActive="sidebar__link--active"
+        class="sidebar__link"
+        (click)="closeSidebar()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Customers</span>
+      </a>
+    </nav>
+
+    <div class="sidebar__footer">
+      Internal Retail Admin<br />
+      API: {{ apiBaseUrl }}
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button
+          type="button"
+          class="topbar__menu-btn"
+          aria-label="Toggle navigation"
+          (click)="toggleSidebar()"
+        >
+          Menu
+        </button>
+        <span class="topbar__context">E-Commerce Product Catalogue &amp; Order Administration</span>
+      </div>
+
+      <div class="topbar__right">
+        <ng-container *ngIf="isProduction; else devModeToggleTpl">
+          <span class="mode-pill mode-pill--api">
+            Production MySQL API
+          </span>
+        </ng-container>
+        <ng-template #devModeToggleTpl>
+          <ng-container *ngIf="useMockData$ | async as isMock; else liveModeBadge">
+            <span class="mode-pill mode-pill--mock">
+              Demo Mock Mode (In-Memory)
+            </span>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              (click)="toggleDataSourceMode()"
+            >
+              Switch to Live API
+            </button>
+          </ng-container>
+          <ng-template #liveModeBadge>
+            <span class="mode-pill mode-pill--api">
+              Live API: {{ apiBaseUrl }}
+            </span>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              (click)="toggleDataSourceMode()"
+            >
+              Use Demo Mode
+            </button>
+          </ng-template>
+        </ng-template>
+      </div>
+    </header>
+
+    <div *ngIf="!isProduction && (useMockData$ | async)" class="demo-banner" role="status">
+      <span>
+        <strong>Development Demo Mode:</strong> Displaying temporary in-memory sample records.
+        Changes are <strong>not</strong> persisted to MySQL. Connect Spring Boot at
+        <code>{{ apiBaseUrl }}</code> and switch to Live API for database persistence.
+      </span>
+    </div>
+
+    <main class="content-container">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

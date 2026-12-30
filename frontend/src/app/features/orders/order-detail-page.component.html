@@ -1,0 +1,249 @@
+<app-page-header
+  eyebrow="Operations / Order Details"
+  [title]="order ? 'Order #' + order.orderId : 'Order Details'"
+  subtitle="Inspect order line items, financial totals, permitted status transitions, and status history."
+>
+  <a routerLink="/orders" class="btn btn--secondary">Back to Orders</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading order details..."
+  [errorMessage]="errorMessage"
+  [successMessage]="successMessage"
+  [showRetry]="!order"
+  (retry)="loadOrder(currentOrderId)"
+></app-state-banner>
+
+<ng-container *ngIf="!loading && order">
+  <section class="panel mb-4">
+    <div class="panel__header">
+      <h2 class="panel__title">Order Summary</h2>
+      <app-status-badge [label]="order.status" [tone]="statusTone(order.status)"></app-status-badge>
+    </div>
+    <div class="panel__body">
+      <div class="detail-grid">
+        <div>
+          <div class="detail-item__label">Order ID</div>
+          <div class="detail-item__value mono">#{{ order.orderId }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Customer</div>
+          <div class="detail-item__value">
+            <a [routerLink]="['/customers', order.customerId]">
+              {{ order.customerName || ('Customer #' + order.customerId) }}
+            </a>
+          </div>
+        </div>
+        <div>
+          <div class="detail-item__label">Order Date</div>
+          <div class="detail-item__value">{{ order.orderDate | date : 'medium' }}</div>
+        </div>
+        <div>
+          <div class="detail-item__label">Subtotal</div>
+          <div class="detail-item__value mono">
+            {{ order.subtotal | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+        <div>
+          <div class="detail-item__label">Tax Amount</div>
+          <div class="detail-item__value mono">
+            {{ order.taxAmount | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+        <div>
+          <div class="detail-item__label">Grand Total</div>
+          <div class="detail-item__value mono" style="font-weight: 700;">
+            {{ order.grandTotal | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+        <div *ngIf="order.notes" style="grid-column: 1 / -1;">
+          <div class="detail-item__label">Staff Notes</div>
+          <div class="detail-item__value">{{ order.notes }}</div>
+        </div>
+      </div>
+
+      <div class="mt-4" *ngIf="allowedNextStatuses.length > 0">
+        <div class="detail-item__label mb-4" style="margin-bottom: 8px;">Permitted Status Actions</div>
+        <div class="row-actions" style="flex-wrap: wrap;">
+          <button
+            *ngFor="let nextStatus of allowedNextStatuses"
+            type="button"
+            class="btn btn--sm"
+            [ngClass]="nextStatus === 'CANCELLED' ? 'btn--danger' : 'btn--primary'"
+            (click)="requestStatusChange(nextStatus)"
+          >
+            {{ nextStatus === 'CANCELLED' ? 'Cancel Order' : 'Mark as ' + nextStatus }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel__header">
+        <h2 class="panel__title">Order Items ({{ order.items.length }})</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="text-right">Qty</th>
+              <th class="text-right">Unit Price</th>
+              <th class="text-right">Line Total</th>
+              <th *ngIf="isPendingOrder" class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of order.items">
+              <td>
+                <a [routerLink]="['/products', item.productId]">
+                  <strong>{{ item.productName || ('Product #' + item.productId) }}</strong>
+                </a>
+                <div class="form-hint mono" *ngIf="item.sku">{{ item.sku }}</div>
+              </td>
+              <td class="text-right mono">
+                <ng-container *ngIf="isPendingOrder; else readOnlyQtyTpl">
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    class="form-control"
+                    style="width: 72px; display: inline-block; text-align: right;"
+                    [(ngModel)]="itemQuantities[item.orderItemId]"
+                    [attr.aria-label]="'Quantity for ' + (item.productName || item.productId)"
+                  />
+                </ng-container>
+                <ng-template #readOnlyQtyTpl>{{ item.quantity }}</ng-template>
+              </td>
+              <td class="text-right mono">
+                {{ item.unitPrice | currency : 'INR' : 'symbol' : '1.2-2' }}
+              </td>
+              <td class="text-right mono">
+                <strong>{{ item.lineTotal | currency : 'INR' : 'symbol' : '1.2-2' }}</strong>
+              </td>
+              <td *ngIf="isPendingOrder" class="text-right">
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    [disabled]="itemBusy"
+                    (click)="updateItemQuantity(item)"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--sm"
+                    [disabled]="itemBusy || order.items.length <= 1"
+                    (click)="removeItem(item)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="isPendingOrder && activeProducts.length > 0" class="panel__body" style="border-top: 1px solid var(--border-subtle);">
+        <div class="detail-item__label" style="margin-bottom: 8px;">Add Item to Pending Order</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <select
+            class="form-control"
+            style="flex: 1; min-width: 190px;"
+            [(ngModel)]="newProductId"
+            aria-label="Select product to add"
+          >
+            <option [ngValue]="0" disabled>Select active product...</option>
+            <option *ngFor="let p of activeProducts" [ngValue]="p.productId">
+              {{ p.productName }} ({{ p.sku }}) — {{ p.stockQuantity }} left
+            </option>
+          </select>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            style="width: 84px;"
+            [(ngModel)]="newProductQuantity"
+            aria-label="Quantity to add"
+          />
+          <button
+            type="button"
+            class="btn btn--primary btn--sm"
+            [disabled]="itemBusy || newProductId < 1"
+            (click)="addItemToPendingOrder()"
+          >
+            + Add Item
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <h2 class="panel__title">Order Status History</h2>
+      </div>
+      <div class="table-wrap" *ngIf="order.statusHistory.length > 0; else noHistoryTpl">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Status Change</th>
+              <th>Changed At</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let entry of order.statusHistory">
+              <td>
+                <span class="form-hint" *ngIf="entry.previousStatus">
+                  {{ entry.previousStatus }} &rarr;
+                </span>
+                <app-status-badge
+                  [label]="entry.status"
+                  [tone]="statusTone(entry.status)"
+                ></app-status-badge>
+              </td>
+              <td>{{ entry.changedAt | date : 'short' }}</td>
+              <td>{{ entry.remarks || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noHistoryTpl>
+        <div class="state-box">
+          <p class="state-box__message">No status history entries returned for this order.</p>
+        </div>
+      </ng-template>
+    </section>
+  </div>
+</ng-container>
+
+<app-confirm-dialog
+  [open]="!!pendingStatusTarget"
+  [title]="pendingStatusTarget === 'CANCELLED' ? 'Cancel Sales Order' : 'Update Order Status'"
+  [message]="
+    pendingStatusTarget === 'CANCELLED'
+      ? 'Cancel Order #' +
+        (order?.orderId || '') +
+        '? Reserved stock quantities should be restored by the backend.'
+      : 'Transition Order #' +
+        (order?.orderId || '') +
+        ' from ' +
+        (order?.status || '') +
+        ' to ' +
+        (pendingStatusTarget || '') +
+        '?'
+  "
+  [confirmLabel]="pendingStatusTarget === 'CANCELLED' ? 'Cancel Order' : 'Update Status'"
+  [danger]="pendingStatusTarget === 'CANCELLED'"
+  [busy]="updatingStatus"
+  [showRemarks]="true"
+  remarksLabel="Status Update Remarks (optional)"
+  (confirmed)="confirmStatusChange($event)"
+  (cancelled)="cancelStatusDialog()"
+></app-confirm-dialog>

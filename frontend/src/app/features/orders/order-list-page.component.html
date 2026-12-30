@@ -1,0 +1,97 @@
+<app-page-header
+  eyebrow="Operations"
+  title="Sales Orders"
+  subtitle="Track customer orders, line-item totals, fulfilment statuses, and status history."
+>
+  <a routerLink="/orders/new" class="btn btn--primary">+ Create Order</a>
+</app-page-header>
+
+<app-state-banner
+  [loading]="loading"
+  loadingText="Loading sales orders..."
+  [errorMessage]="errorMessage"
+  (retry)="loadOrders()"
+></app-state-banner>
+
+<section class="panel" *ngIf="!loading && (!errorMessage || orders.length > 0)">
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <input
+        type="search"
+        class="form-control"
+        [(ngModel)]="searchTerm"
+        placeholder="Search by order # or customer name..."
+        aria-label="Search orders"
+      />
+    </div>
+    <div>
+      <select class="form-control" [(ngModel)]="statusFilter" aria-label="Filter by order status">
+        <option value="ALL">All Statuses</option>
+        <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap" *ngIf="filteredOrders.length > 0; else emptyTpl">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Customer</th>
+          <th>Order Date</th>
+          <th>Items</th>
+          <th>Status</th>
+          <th class="text-right">Subtotal</th>
+          <th class="text-right">Tax</th>
+          <th class="text-right">Grand Total</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of filteredOrders">
+          <td>
+            <a [routerLink]="['/orders', order.orderId]" class="mono">
+              <strong>#{{ order.orderId }}</strong>
+            </a>
+          </td>
+          <td>{{ order.customerName || ('Customer #' + order.customerId) }}</td>
+          <td>{{ order.orderDate | date : 'mediumDate' }}</td>
+          <td>{{ order.items.length }} item(s)</td>
+          <td>
+            <app-status-badge
+              [label]="order.status"
+              [tone]="statusTone(order.status)"
+            ></app-status-badge>
+          </td>
+          <td class="text-right mono">
+            {{ order.subtotal | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </td>
+          <td class="text-right mono">
+            {{ order.taxAmount | currency : 'INR' : 'symbol' : '1.2-2' }}
+          </td>
+          <td class="text-right mono">
+            <strong>{{ order.grandTotal | currency : 'INR' : 'symbol' : '1.2-2' }}</strong>
+          </td>
+          <td class="text-right">
+            <a [routerLink]="['/orders', order.orderId]" class="btn btn--secondary btn--sm">
+              View &amp; Manage
+            </a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #emptyTpl>
+    <app-state-banner
+      [empty]="true"
+      emptyTitle="No matching orders"
+      emptyMessage="No sales orders match your current search or status filter."
+      [showRetry]="false"
+    >
+      <a empty-action routerLink="/orders/new" class="btn btn--primary btn--sm mt-3">
+        Create Order
+      </a>
+    </app-state-banner>
+  </ng-template>
+</section>
