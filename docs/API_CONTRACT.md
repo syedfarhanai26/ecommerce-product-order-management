@@ -258,15 +258,18 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 
 ## 7. Administrator Authentication & Access Control (`/api/auth`)
 
-> **Status: Agreed Contract — Pending Backend Implementation**
-> The Angular frontend (`feature/farhan-admin-auth`) implements this contract and enforces client-side route guards, Bearer token attachment, session expiry handling, and 401 redirection. **Authentication is NOT fully secured until Spring Boot / Spring Security implements token issuance, signature/session verification, and `ADMIN` authorization on all protected API endpoints.**
+> **Status: Backend Implemented (`feature/qureshi-admin-auth` merged in `main`) & Frontend Integrated (`feature/farhan-admin-auth`).**
+>
+> Enforced server-side via Spring Security `7.0.x` + OAuth2 Resource Server Nimbus `HS256` JWTs (`BCryptPasswordEncoder` for administrator password verification), paired with Angular client-side route guards, Bearer token attachment, and session handling.
 
 ### Endpoints
 
 | Action | Method | Endpoint | Auth Required | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| Administrator Sign In | `POST` | `/api/auth/login` | Public (`PermitAll`) | Frontend omits `Authorization` header |
-| Administrator Sign Out (optional) | `POST` | `/api/auth/logout` | `Bearer <token>` | Best-effort token/session revocation; client still clears session locally regardless of response |
+| Administrator Sign In | `POST` | `/api/auth/login` | Public (`permitAll`) | Frontend omits `Authorization` header |
+| CORS Preflight | `OPTIONS` | `/**` | Public (`permitAll`) | Allowed for configured `app.cors.allowed-origins` |
+| Protected Admin APIs | All | `/api/dashboard/**`, `/api/categories/**`, `/api/products/**`, `/api/customers/**`, `/api/orders/**` | `Bearer <token>` (`ROLE_ADMIN`) | Returns `401` if unauthenticated/invalid/expired, `403` without `ADMIN` authority |
+| Administrator Sign Out (optional revocation hook) | `POST` | `/api/auth/logout` | `Bearer <token>` | Backend uses stateless JWTs (`404 Not Found` if unimplemented); Angular clears `sessionStorage` immediately and swallows errors via `catchError(() => EMPTY)` |
 
 ### Sign-In Request (`POST /api/auth/login`)
 
@@ -281,7 +284,7 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 
 ```json
 {
-  "accessToken": "<signed-access-token>",
+  "accessToken": "<signed-jwt-access-token>",
   "tokenType": "Bearer",
   "expiresIn": 3600,
   "user": {
@@ -291,20 +294,26 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 }
 ```
 
-- **Token Format & Role:** `tokenType` defaults to `"Bearer"`. `user.role` must equal `"ADMIN"`. Non-`ADMIN` accounts are rejected by the frontend (`AuthService`) and must be rejected with `403 Forbidden` on the server.
-- **Authorization Header for Protected Routes:** All requests to `/api/dashboard`, `/api/categories`, `/api/products`, `/api/customers`, and `/api/orders` send:
-  `Authorization: Bearer <accessToken>`
+### Token Format, Role Enforcement & Error Behavior
+- **Token Format & Role:** `tokenType` defaults to `"Bearer"`. `user.role` must equal `"ADMIN"` (backend checks `"ROLE_ADMIN"` authority in `AuthService`; frontend `AuthService` rejects non-`ADMIN` sessions).
+- **Authorization Header:** Angular `AuthInterceptor` attaches `Authorization: Bearer <accessToken>` to protected `/api/**` requests (omitting it on `/api/auth/login` and calls marked `SKIP_AUTH_HANDLING`).
+- **Frontend Route Access:** Unauthenticated navigation to `/dashboard`, `/categories`, `/products`, `/customers`, or `/orders` (including child/layout routes) is redirected by `authGuard` / `authChildGuard` to `/login` preserving a sanitized internal `returnUrl`; authenticated administrators visiting `/login` are redirected to `/dashboard` via `guestOnlyGuard`.
 - **HTTP `401 Unauthorized` Behavior:**
-  - On `POST /api/auth/login`: Backend should return `401 Unauthorized` with `{ "message": "Invalid username or password" }` (or standard error payload). Frontend renders the error without triggering a redirect loop.
-  - On any protected endpoint (`/api/categories`, `/api/products`, `/api/customers`, `/api/orders`, `/api/dashboard`): Frontend `AuthInterceptor` clears the stored `sessionStorage` session immediately and redirects the user to `/login?reason=expired` (preserving a safe internal `returnUrl`).
-- **HTTP `403 Forbidden` Behavior:** Frontend displays an authorization error message (`You do not have administrator permission to perform this action.`).
-- **Session Expiry Behavior:** Frontend computes `expiresAt = Date.now() + expiresIn * 1000` (defaults to `3600` seconds if `expiresIn` is omitted), stores only the token session (never the password) in `window.sessionStorage`, and enforces expiry checks on route navigation (`authGuard`) and proactively clears expired sessions.
+  - On `POST /api/auth/login`: Spring Boot returns `401 Unauthorized` (`InvalidCredentialsException`) with `{ "timestamp": "...", "status": 401, "error": "Unauthorized", "message": "Invalid username or password", "fieldErrors": {} }`. Angular displays the error banner without triggering a redirect loop.
+  - On missing/blank login fields: Spring Boot returns `400 Bad Request` with `fieldErrors`.
+  - On protected endpoints: `RestAuthenticationEntryPoint` returns `401 Unauthorized` (`"Authentication is required to access this resource."`); Angular `AuthInterceptor` clears `window.sessionStorage` (`retailops_admin_session`) and redirects to `/login?reason=expired` with a sanitized `returnUrl`.
+- **HTTP `403 Forbidden` Behavior:** `RestAccessDeniedHandler` returns `403 Forbidden` (`"You do not have administrator permission to perform this action."`), rendered directly by the frontend error alert.
+
+### Stateless JWT Expiration & Logout Behavior
+- Backend sessions are **stateless** (`SessionCreationPolicy.STATELESS`); JWTs expire after `app.security.jwt.expiration-seconds` (`JWT_EXPIRATION`, default `3600` seconds).
+- Angular computes `expiresAt = Date.now() + expiresIn * 1000` (defaulting to `3600` seconds if omitted), stores only the token session (never the password) in `window.sessionStorage`, clears expired sessions proactively via expiry timers and route checks (`?reason=expired`), and immediately clears client state on **Sign Out** (`?reason=logout`) while issuing a best-effort `POST /api/auth/logout` request that gracefully ignores `404 Not Found` under stateless JWT auth.
 
 ---
 
 ## 8. Integration Status & Synchronization Rules
 
-1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) have been merged onto `main` (`185c05e`).
-2. `feature/farhan-admin-auth` adds client-side login, guards, HTTP Bearer interception, and logout aligned with Section 7 above; live server-side `/api/auth/login` enforcement on Qureshi's backend branch remains pending.
+1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) were merged onto `main` (`185c05e`).
+2. `feature/qureshi-admin-auth` (merged onto `main` at `8c31ab5`) implements Spring Security + Nimbus JWT authentication (`34/34` JUnit 5 & MockMvc tests passing), aligned with `feature/farhan-admin-auth` Angular login, functional guards, HTTP Bearer interceptor, and logout.
 3. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
-4. Keep this file synchronized whenever any endpoint, DTO field, authentication claim, or CORS/tax configuration changes.
+4. **Deployment Prerequisite:** Before deploying the authenticated `main` build to Railway, configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `JWT_SECRET` (`>= 32` bytes) in Railway service variables, and update `backend/railway.json` `healthcheckPath` (currently `/api/dashboard`, which requires `ROLE_ADMIN` JWT auth).
+5. Keep this file synchronized whenever any endpoint, DTO field, authentication claim, or CORS/tax configuration changes.
