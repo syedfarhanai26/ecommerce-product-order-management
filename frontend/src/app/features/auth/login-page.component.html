@@ -1,0 +1,155 @@
+<div class="auth-shell">
+  <main class="auth-container" aria-labelledby="login-heading">
+    <section class="auth-brand-panel" aria-label="System Overview">
+      <div class="auth-brand-panel__badge">Internal Administration Portal</div>
+      <h1 class="auth-brand-panel__title">RetailOps Admin</h1>
+      <p class="auth-brand-panel__subtitle">
+        E-Commerce Product Catalogue &amp; Order Administration System
+      </p>
+
+      <ul class="auth-feature-list">
+        <li>Centralized category and product catalogue administration</li>
+        <li>Real-time stock visibility and customer directory management</li>
+        <li>Multi-item sales orders with authoritative status tracking</li>
+      </ul>
+
+      <p class="auth-brand-panel__footnote">
+        Restricted to authorized administrators. Public account registration is disabled.
+      </p>
+    </section>
+
+    <section class="auth-card" aria-label="Administrator Sign In">
+      <div class="auth-card__header">
+        <p class="page-header__eyebrow">Administrator Access</p>
+        <h2 id="login-heading" class="auth-card__title">Sign in to console</h2>
+        <p class="auth-card__subtitle">
+          Enter your administrator username or email address and password to continue.
+        </p>
+      </div>
+
+      <div
+        *ngIf="noticeMessage"
+        class="alert"
+        [class.alert--warning]="noticeType === 'warning'"
+        [class.alert--success]="noticeType === 'success'"
+        role="status"
+      >
+        <div class="alert__content">
+          <span>{{ noticeMessage }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="errorMessage" class="alert alert--error" role="alert" aria-live="assertive">
+        <div class="alert__content">
+          <strong>Authentication Failed</strong>
+          <span>{{ errorMessage }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn btn--secondary btn--sm"
+          aria-label="Dismiss authentication error"
+          (click)="dismissError()"
+        >
+          Dismiss
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="auth-form">
+        <div class="form-field">
+          <label for="login-username" class="form-label">Username or Email</label>
+          <input
+            id="login-username"
+            type="text"
+            class="form-control"
+            formControlName="username"
+            autocomplete="username"
+            placeholder="e.g. administrator"
+            [attr.aria-invalid]="usernameControl.invalid && usernameControl.touched"
+            [attr.aria-describedby]="
+              usernameControl.invalid && usernameControl.touched ? 'login-username-error' : null
+            "
+          />
+          <span
+            id="login-username-error"
+            class="form-error"
+            *ngIf="usernameControl.touched && usernameControl.hasError('required')"
+          >
+            Username or email is required.
+          </span>
+          <span
+            id="login-username-error"
+            class="form-error"
+            *ngIf="
+              usernameControl.touched &&
+              !usernameControl.hasError('required') &&
+              usernameControl.hasError('email')
+            "
+          >
+            Enter a valid email address.
+          </span>
+          <span
+            id="login-username-error"
+            class="form-error"
+            *ngIf="
+              usernameControl.touched &&
+              !usernameControl.hasError('required') &&
+              !usernameControl.hasError('email') &&
+              usernameControl.hasError('minlength')
+            "
+          >
+            Username must be at least 3 characters.
+          </span>
+        </div>
+
+        <div class="form-field">
+          <label for="login-password" class="form-label">Password</label>
+          <div class="password-input-wrap">
+            <input
+              id="login-password"
+              [type]="showPassword ? 'text' : 'password'"
+              class="form-control password-input-wrap__control"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Enter password"
+              [attr.aria-invalid]="passwordControl.invalid && passwordControl.touched"
+              [attr.aria-describedby]="
+                passwordControl.invalid && passwordControl.touched ? 'login-password-error' : null
+              "
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+              [attr.aria-pressed]="showPassword"
+              (click)="togglePasswordVisibility()"
+            >
+              {{ showPassword ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          <span
+            id="login-password-error"
+            class="form-error"
+            *ngIf="passwordControl.touched && passwordControl.hasError('required')"
+          >
+            Password is required.
+          </span>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn--primary auth-submit-btn"
+          [disabled]="isSubmitting"
+        >
+          <span *ngIf="isSubmitting" class="spinner spinner--inverse" aria-hidden="true"></span>
+          <span>{{ isSubmitting ? 'Signing in...' : 'Sign In' }}</span>
+        </button>
+      </form>
+
+      <div class="auth-card__footer">
+        <span class="form-hint">
+          Backend Auth Endpoint: <code>{{ apiBaseUrl }}/auth/login</code>
+        </span>
+      </div>
+    </section>
+  </main>
+</div>

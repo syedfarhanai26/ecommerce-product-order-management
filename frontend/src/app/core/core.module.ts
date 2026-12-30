@@ -1,6 +1,7 @@
 import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { NgModule, Optional, SkipSelf } from '@angular/core';
 import { ApiErrorInterceptor } from './interceptors/api-error.interceptor';
+import { AuthInterceptor } from './interceptors/auth.interceptor';
 
 @NgModule({
   imports: [HttpClientModule],
@@ -8,6 +9,11 @@ import { ApiErrorInterceptor } from './interceptors/api-error.interceptor';
     {
       provide: HTTP_INTERCEPTORS,
       useClass: ApiErrorInterceptor,
+      multi: true
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: AuthInterceptor,
       multi: true
     }
   ]

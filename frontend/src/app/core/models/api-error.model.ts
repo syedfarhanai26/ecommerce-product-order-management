@@ -26,6 +26,23 @@ export function extractErrorMessage(err: unknown, fallback = 'An unexpected erro
         : `Cannot reach the backend API at ${environment.apiBaseUrl}. Confirm Spring Boot is running or switch to Demo Mock Mode.`;
     }
 
+    if (anyErr.status === 401) {
+      if (anyErr.error && typeof anyErr.error === 'object' && anyErr.error.message) {
+        return anyErr.error.message;
+      }
+      if (typeof anyErr.error === 'string' && anyErr.error.trim().length > 0) {
+        return anyErr.error;
+      }
+      return 'Invalid credentials or expired administrator session.';
+    }
+
+    if (anyErr.status === 403) {
+      if (anyErr.error && typeof anyErr.error === 'object' && anyErr.error.message) {
+        return anyErr.error.message;
+      }
+      return 'You do not have administrator permission to perform this action.';
+    }
+
     if (anyErr.error && typeof anyErr.error === 'object') {
       const payload = anyErr.error;
       if (payload.fieldErrors) {
