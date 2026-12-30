@@ -24,10 +24,11 @@
 | Stage 12–13 | Run builds and tests, fix errors | **Done** | `npm run typecheck`, `npm run build:prod`, `npm run test:ci` (`15 of 15 SUCCESS` in `ChromeHeadless`), and `ng serve` route probes all passed |
 | Stage 14 | Update documentation and frontend progress checklist | **Done** | `frontend/README.md`, `docs/FRONTEND_ARCHITECTURE.md`, `docs/FRONTEND_PROGRESS.md`, `docs/API_CONTRACT.md`, `docs/DEVELOPMENT_CHECKLIST.md` |
 | Stage 15 | Full-stack integration & live Railway deployment (`integration/deployment`) | **Done** | Integrated `GET /api/dashboard`, pending order-item endpoints, disabled Demo Mode in production (`useMockData: false`), added `_redirects` SPA fallback; `typecheck`, `build:prod` (`373.53 kB`), `test:ci` (`16/16`), and live Railway E2E browser checks all passed |
+| Stage 16 | Admin Authentication & Route Access Control (`feature/farhan-admin-auth`) | **Done** | Added `AuthModule` / `LoginPageComponent`, `AuthService`, functional `authGuard` / `authChildGuard` / `guestOnlyGuard`, `AuthInterceptor`, topbar `Sign Out` control, `docs/API_CONTRACT.md` Section 7, and auth test specs; `typecheck`, `test:ci` (`35/35`), and `build:prod` (`383.27 kB`) passed |
 
 ---
 
 ## Remaining Open Items
 
-1. **Official Assignment PDF Verification:** No assignment PDF was found in the workspace; cross-check exact field names and configured tax rate (`app.tax-rate=0.00`) against the official handout if needed.
-2. **Pull Request Review & Merge to `main`:** Branch `integration/deployment` is ready to be reviewed and merged into `main`.
+1. **Backend Authentication Enforcement (Qureshi's Backend Task):** Server-side `POST /api/auth/login`, signed token validation, optional `/api/auth/logout`, and Spring Security `ADMIN` authorization enforcement on protected `/api/**` endpoints are still pending implementation in `backend/`. Frontend route guards do not replace server-side security.
+2. **Official Assignment PDF Verification:** No assignment PDF was found in the workspace; cross-check exact field names and configured tax rate (`app.tax-rate=0.00`) against the official handout if needed.

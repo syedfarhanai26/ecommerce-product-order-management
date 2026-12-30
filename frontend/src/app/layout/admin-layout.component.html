@@ -142,6 +142,20 @@
             </button>
           </ng-template>
         </ng-template>
+
+        <div class="topbar__user">
+          <span *ngIf="currentUser$ | async as adminUser" class="topbar__user-name">
+            {{ adminUser.username }}
+          </span>
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            aria-label="Sign out of administrator session"
+            (click)="logout()"
+          >
+            Sign Out
+          </button>
+        </div>
       </div>
     </header>
 

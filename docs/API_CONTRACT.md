@@ -256,9 +256,55 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 
 ---
 
-## 7. Integration Status & Synchronization Rules
+## 7. Administrator Authentication & Access Control (`/api/auth`)
 
-1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) have been merged onto `integration/deployment`.
-2. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
-3. Live integration has been verified against Railway production using both the Angular UI and Newman (`postman/ecommerce-admin-api.postman_collection.json` + `postman/ecommerce-production.postman_environment.json`: 46 requests, 82 assertions, 0 failures).
-4. Keep this file synchronized whenever any endpoint, DTO field, or CORS/tax configuration changes.
+> **Status: Agreed Contract — Pending Backend Implementation**
+> The Angular frontend (`feature/farhan-admin-auth`) implements this contract and enforces client-side route guards, Bearer token attachment, session expiry handling, and 401 redirection. **Authentication is NOT fully secured until Spring Boot / Spring Security implements token issuance, signature/session verification, and `ADMIN` authorization on all protected API endpoints.**
+
+### Endpoints
+
+| Action | Method | Endpoint | Auth Required | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| Administrator Sign In | `POST` | `/api/auth/login` | Public (`PermitAll`) | Frontend omits `Authorization` header |
+| Administrator Sign Out (optional) | `POST` | `/api/auth/logout` | `Bearer <token>` | Best-effort token/session revocation; client still clears session locally regardless of response |
+
+### Sign-In Request (`POST /api/auth/login`)
+
+```json
+{
+  "username": "administrator",
+  "password": "<user-entered-password>"
+}
+```
+
+### Sign-In Success Response (`200 OK`)
+
+```json
+{
+  "accessToken": "<signed-access-token>",
+  "tokenType": "Bearer",
+  "expiresIn": 3600,
+  "user": {
+    "username": "administrator",
+    "role": "ADMIN"
+  }
+}
+```
+
+- **Token Format & Role:** `tokenType` defaults to `"Bearer"`. `user.role` must equal `"ADMIN"`. Non-`ADMIN` accounts are rejected by the frontend (`AuthService`) and must be rejected with `403 Forbidden` on the server.
+- **Authorization Header for Protected Routes:** All requests to `/api/dashboard`, `/api/categories`, `/api/products`, `/api/customers`, and `/api/orders` send:
+  `Authorization: Bearer <accessToken>`
+- **HTTP `401 Unauthorized` Behavior:**
+  - On `POST /api/auth/login`: Backend should return `401 Unauthorized` with `{ "message": "Invalid username or password" }` (or standard error payload). Frontend renders the error without triggering a redirect loop.
+  - On any protected endpoint (`/api/categories`, `/api/products`, `/api/customers`, `/api/orders`, `/api/dashboard`): Frontend `AuthInterceptor` clears the stored `sessionStorage` session immediately and redirects the user to `/login?reason=expired` (preserving a safe internal `returnUrl`).
+- **HTTP `403 Forbidden` Behavior:** Frontend displays an authorization error message (`You do not have administrator permission to perform this action.`).
+- **Session Expiry Behavior:** Frontend computes `expiresAt = Date.now() + expiresIn * 1000` (defaults to `3600` seconds if `expiresIn` is omitted), stores only the token session (never the password) in `window.sessionStorage`, and enforces expiry checks on route navigation (`authGuard`) and proactively clears expired sessions.
+
+---
+
+## 8. Integration Status & Synchronization Rules
+
+1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) have been merged onto `main` (`185c05e`).
+2. `feature/farhan-admin-auth` adds client-side login, guards, HTTP Bearer interception, and logout aligned with Section 7 above; live server-side `/api/auth/login` enforcement on Qureshi's backend branch remains pending.
+3. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
+4. Keep this file synchronized whenever any endpoint, DTO field, authentication claim, or CORS/tax configuration changes.

@@ -2,6 +2,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-root',
-  template: '<app-admin-layout></app-admin-layout>'
+  template: '<router-outlet></router-outlet>'
 })
 export class AppComponent {}
