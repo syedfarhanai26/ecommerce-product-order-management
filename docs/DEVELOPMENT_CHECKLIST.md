@@ -41,6 +41,11 @@ Do not mark an item `[x]` until it has been implemented, built/tested, and manua
 - [x] Write and pass JUnit 5 & MockMvc tests (`21` passed, `0` failed, `0` skipped on H2 `test` profile)
 - [x] Create Postman collection and environment template in `postman/` (`ecommerce-admin-api.postman_collection.json`, `ecommerce-local.postman_environment.json`)
 - [x] Execute live Postman collection run against Spring Boot + MySQL `8.4` (`npx.cmd newman`: `46` requests, `82` assertions, `0` failures)
+- [x] Implement Spring Security + OAuth2 Resource Server Nimbus HS256 JWT admin authentication (`POST /api/auth/login`, BCrypt password verification, `ROLE_ADMIN` enforcement across `/api/dashboard/**`, `/api/categories/**`, `/api/products/**`, `/api/customers/**`, `/api/orders/**`, `401`/`403` `ApiErrorResponse` handlers)
+- [x] Pass full Spring Security + business JUnit 5 & MockMvc suite (`.\mvnw.cmd clean verify`: `34` passed, `0` failed, `0` skipped)
+- [x] Update Postman collection (`0. Authentication & Security` folder with `401`/`400`/`200` + Bearer token capture) and `.env.example` placeholders without committing secrets
+- [x] Execute live Newman/Postman run (`54` requests, `94` assertions, `0` failures) against packaged Spring Boot JAR + local MySQL `8.4` with JWT auth enabled
+- [ ] Run combined live Angular (`feature/farhan-admin-auth`) + authenticated Spring Boot integration & update Railway env vars / `healthcheckPath` before deploying `feature/qureshi-admin-auth`
 
 ---
 

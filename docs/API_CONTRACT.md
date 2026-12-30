@@ -256,9 +256,53 @@ Returned on `400 Bad Request`, `404 Not Found`, `409 Conflict`, and `500 Interna
 
 ---
 
-## 7. Integration Status & Synchronization Rules
+## 7. Administrator Authentication & Access Control (`/api/auth`)
 
-1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) have been merged onto `integration/deployment`.
-2. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
-3. Live integration has been verified against Railway production using both the Angular UI and Newman (`postman/ecommerce-admin-api.postman_collection.json` + `postman/ecommerce-production.postman_environment.json`: 46 requests, 82 assertions, 0 failures).
-4. Keep this file synchronized whenever any endpoint, DTO field, or CORS/tax configuration changes.
+> **Status: Implemented & Verified (`feature/qureshi-admin-auth`) — Aligned with Angular (`origin/feature/farhan-admin-auth`).**
+>
+> Enforced server-side via Spring Security `7.0.x` + OAuth2 Resource Server Nimbus `HS256` JWTs (`BCryptPasswordEncoder` for administrator password verification).
+
+### Endpoints
+
+| Action | Method | Endpoint | Auth Required | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| Administrator Sign In | `POST` | `/api/auth/login` | Public (`permitAll`) | Frontend omits `Authorization` header |
+| CORS Preflight | `OPTIONS` | `/**` | Public (`permitAll`) | Allowed for configured `app.cors.allowed-origins` |
+| Protected Admin APIs | All | `/api/dashboard/**`, `/api/categories/**`, `/api/products/**`, `/api/customers/**`, `/api/orders/**` | `Bearer <token>` (`ROLE_ADMIN`) | Returns `401` if unauthenticated/invalid/expired, `403` without `ADMIN` authority |
+
+### Sign-In Request (`POST /api/auth/login`)
+```json
+{
+  "username": "administrator",
+  "password": "<user-entered-password>"
+}
+```
+
+### Sign-In Success Response (`200 OK`)
+```json
+{
+  "accessToken": "<signed-jwt-access-token>",
+  "tokenType": "Bearer",
+  "expiresIn": 3600,
+  "user": {
+    "username": "administrator",
+    "role": "ADMIN"
+  }
+}
+```
+
+### Stateless JWT Logout & Expiry Behavior
+- Authentication is **stateless** (`SessionCreationPolicy.STATELESS`). No server-side session or fake `/api/auth/logout` revocation endpoint is exposed (requests to `/api/auth/logout` return `404 Not Found`, which Angular `AuthService.logout()` handles gracefully via `catchError(() => EMPTY)`).
+- Client-side sign-out discards the token from `window.sessionStorage`; signed tokens automatically expire after `app.security.jwt.expiration-seconds` (default `3600` seconds).
+- Invalid credentials on `POST /api/auth/login` return `401 Unauthorized` with `{ "timestamp": "...", "status": 401, "error": "Unauthorized", "message": "Invalid username or password", "fieldErrors": {} }`.
+- Missing/blank login fields return `400 Bad Request` with `fieldErrors`.
+
+---
+
+## 8. Integration Status & Synchronization Rules
+
+1. Both `feature/farhan-frontend` (`486d15a`) and `feature/qureshi-backend` (`665bdbd`) were merged onto `main` (`185c05e`).
+2. `feature/qureshi-admin-auth` implements Spring Security + Nimbus JWT authentication matching `origin/feature/farhan-admin-auth` (`34/34` JUnit 5 & MockMvc tests passing).
+3. Production Angular builds (`environment.ts`) use the real Spring Boot `HttpClient` services (`useMockData: false`) against `https://backend-production-c4775b05.up.railway.app/api` (`DEPLOYMENT.md`).
+4. **Deployment Note:** Before deploying `feature/qureshi-admin-auth` to Railway, configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `JWT_SECRET` (`>= 32` bytes) in Railway service variables, and update `backend/railway.json` `healthcheckPath` (currently `/api/dashboard`, which now requires `ADMIN` JWT auth).
+5. Keep this file synchronized whenever any endpoint, DTO field, authentication claim, or CORS/tax configuration changes.

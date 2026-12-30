@@ -1,8 +1,8 @@
 # Backend Progress Tracker (`feature/qureshi-backend`)
 
 **Developer:** Mohammed Choudry Qureshi (`1BM26AI432-T`)  
-**Branch:** `feature/qureshi-backend`  
-**Last Updated:** 2026-12-20
+**Branch:** `feature/qureshi-admin-auth` (branched from `main` `185c05e`)  
+**Last Updated:** 2026-12-30
 
 ---
 
@@ -15,6 +15,7 @@
 | Stage 2 | Implement JUnit 5 & MockMvc automated test suite on H2 `test` profile | **Done (Verified)** | `21` tests executed (`ApiIntegrationTest`, `OrderStatusTest`, `OrderServiceTransactionTest`, `OrderTaxCalculationTest`) — `21` passed, `0` failed, `0` skipped |
 | Stage 3 | Create MySQL 8.4 DDL & sample seed scripts (`database/schema.sql`, `database/seed.sql`, `database/README.md`) and verify against JPA entities | **Done (Verified Live)** | Matched all 6 JPA entities; Hibernate `ddl-auto=validate` passed on live `MySQL Community Server 8.4.13` (`ecommerce_db`); seeded records verified via live REST endpoints |
 | Stage 4 | Align with `origin/feature/farhan-frontend`, create Postman collection & env, finalize `API_CONTRACT.md`, backend docs, and Antigravity rules/workflows | **Done (Verified Live)** | `npx.cmd newman run` executed all `46` requests (`46` test-scripts, `82` assertions) against Spring Boot `4.0.10` + MySQL `8.4.13` — `0` failed |
+| Stage 5 | Implement Spring Security + Nimbus HS256 JWT admin authentication & authorization (`feature/qureshi-admin-auth`) | **Done (Verified Live)** | `.\mvnw.cmd clean verify` passed `34/34` tests (`21` business/API + `13` `SecurityIntegrationTest` specs); live JAR + MySQL `8.4` verified via `npx.cmd newman` (`54` requests, `94` assertions, `0` failed) |
 
 ---
 

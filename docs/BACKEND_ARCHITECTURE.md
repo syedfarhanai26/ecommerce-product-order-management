@@ -12,7 +12,13 @@
 HTTP Request (Angular / Postman)
    │
    ▼
-REST Controllers (com.ecommerce.controller)        [Validation @Valid, HTTP status codes, Location headers]
+Spring Security FilterChain (`SecurityConfig`)
+   ├── OPTIONS /** & POST /api/auth/login -> permitAll
+   ├── Bearer JWT -> NimbusJwtDecoder (HS256, exp, iss, aud) -> ROLE_ADMIN check
+   └── 401 RestAuthenticationEntryPoint / 403 RestAccessDeniedHandler (ApiErrorResponse)
+   │
+   ▼
+REST Controllers (`com.ecommerce.controller`)        [Validation @Valid, HTTP status codes, Location headers]
    │
    ▼
 Service Layer (com.ecommerce.service)              [@Transactional boundaries, locking, totals, state rules]
@@ -36,15 +42,16 @@ Cross-Cutting:
 | Package | Components | Responsibility |
 | :--- | :--- | :--- |
 | `com.ecommerce` | `EcommerceApplication` | Spring Boot entry point |
-| `com.ecommerce.config` | `AppProperties`, `WebConfig` | Typed `@ConfigurationProperties(prefix = "app")` and `/api/**` CORS mapping |
+| `com.ecommerce.config` | `AppProperties`, `SecurityProperties`, `WebConfig`, `SecurityConfig` | Typed `@ConfigurationProperties`, `/api/**` CORS mapping, stateless Spring Security filter chain & Nimbus HS256 JWT encoder/decoder |
+| `com.ecommerce.security` | `AdminUserDetailsService`, `JwtTokenService`, `RestAuthenticationEntryPoint`, `RestAccessDeniedHandler` | Environment-configured admin principal with `BCryptPasswordEncoder`, JWT claim generation (`iss`, `aud`, `roles`), and `401`/`403` JSON error responses |
 | `com.ecommerce.enumeration` | `OrderStatus` | Six lifecycle states (`PENDING`, `CONFIRMED`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`) and transition matrix |
 | `com.ecommerce.entity` | `Category`, `Product`, `Customer`, `SalesOrder`, `OrderItem`, `OrderStatusHistory` | Persistent JPA entities mapped to `categories`, `customers`, `products`, `sales_orders`, `order_items`, `order_status_history` |
 | `com.ecommerce.repository` | `CategoryRepository`, `ProductRepository`, `CustomerRepository`, `SalesOrderRepository`, `OrderItemRepository`, `OrderStatusHistoryRepository` | Derived lookups, batch `@EntityGraph` fetches, and pessimistic write locks (`findByIdForUpdate`) |
-| `com.ecommerce.dto` | 17 Java `record` types | Validated request payloads, response projections, and `ApiErrorResponse` |
+| `com.ecommerce.dto` | `20` Java `record` types | Validated request payloads (including `LoginRequest`), response projections (`LoginResponse`, `AuthUserResponse`), and `ApiErrorResponse` |
 | `com.ecommerce.mapper` | `EntityMapper` | Maps domain entities to response DTOs with scaled `BigDecimal` amounts |
-| `com.ecommerce.exception` | `ResourceNotFoundException`, `DuplicateResourceException`, `InsufficientStockException`, `BusinessRuleException`, `GlobalExceptionHandler` | Domain exceptions mapped to clean HTTP error responses without stack-trace leakage |
-| `com.ecommerce.service` | `CategoryService`, `ProductService`, `CustomerService`, `OrderService`, `DashboardService` | Business rules, stock locking, financial calculations, and operational aggregation |
-| `com.ecommerce.controller` | `CategoryController`, `ProductController`, `CustomerController`, `OrderController`, `DashboardController` | REST endpoints under `/api/**` |
+| `com.ecommerce.exception` | `InvalidCredentialsException`, `ResourceNotFoundException`, `DuplicateResourceException`, `InsufficientStockException`, `BusinessRuleException`, `GlobalExceptionHandler` | Domain & auth exceptions mapped to clean HTTP error responses (`400`/`401`/`403`/`404`/`409`) without stack-trace leakage |
+| `com.ecommerce.service` | `AuthService`, `CategoryService`, `ProductService`, `CustomerService`, `OrderService`, `DashboardService` | Admin authentication, business rules, stock locking, financial calculations, and operational aggregation |
+| `com.ecommerce.controller` | `AuthController`, `CategoryController`, `ProductController`, `CustomerController`, `OrderController`, `DashboardController` | REST endpoints under `/api/**` (`POST /api/auth/login` public; resource APIs `ROLE_ADMIN` protected) |
 
 ---
 
@@ -65,6 +72,12 @@ Cross-Cutting:
    - `CategoryService.deleteCategory` deactivates (`active = false`) categories linked to products and physically deletes only unreferenced categories.
    - `ProductService.deleteProduct` deactivates products referenced by any `OrderItem` so historical order lines remain intact.
    - `CustomerService.deleteCustomer` rejects (`409 Conflict`) deletion of customers who have orders.
+
+6. **Stateless Admin JWT Security & Authorization:**
+   - `AdminUserDetailsService` provisions the single environment-configured administrator (`ADMIN_USERNAME`, `ADMIN_PASSWORD`) using `BCryptPasswordEncoder` (accepts plaintext hashed at startup or pre-hashed BCrypt, never embeds default credentials).
+   - `JwtTokenService` signs HS256 JWTs (`NimbusJwtEncoder`) with `iss`, `aud`, `sub`, `iat`, `exp` (`JWT_EXPIRATION`, default `3600s`), `jti`, `role`, and `roles: ["ADMIN"]`, verified by `NimbusJwtDecoder` using `JWT_SECRET` (`>= 32` bytes).
+   - All business APIs (`/api/dashboard/**`, `/api/categories/**`, `/api/products/**`, `/api/customers/**`, `/api/orders/**`) require `ROLE_ADMIN`; `POST /api/auth/login` and `OPTIONS /**` CORS preflights are public.
+   - Stateless mode does not expose a fake `/api/auth/logout` revocation endpoint; client-side logout discards the stored token and server tokens naturally expire at `exp`.
 
 ---
 
