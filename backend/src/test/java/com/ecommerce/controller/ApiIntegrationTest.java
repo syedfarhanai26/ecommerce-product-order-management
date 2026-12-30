@@ -3,6 +3,7 @@ package com.ecommerce.controller;
 import com.ecommerce.dto.CategoryRequest;
 import com.ecommerce.dto.CreateOrderRequest;
 import com.ecommerce.dto.CustomerRequest;
+import com.ecommerce.dto.LoginRequest;
 import com.ecommerce.dto.OrderItemRequest;
 import com.ecommerce.dto.ProductRequest;
 import com.ecommerce.dto.UpdateOrderItemQuantityRequest;
@@ -24,6 +25,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -71,20 +74,36 @@ class ApiIntegrationTest {
     @Autowired
     private CustomerRepository customerRepository;
 
+    private String adminToken;
+
     @BeforeEach
-    void cleanDatabase() {
+    void cleanDatabase() throws Exception {
         historyRepository.deleteAll();
         orderItemRepository.deleteAll();
         salesOrderRepository.deleteAll();
         productRepository.deleteAll();
         categoryRepository.deleteAll();
         customerRepository.deleteAll();
+
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new LoginRequest("test-admin", "test-admin-secret-2026"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        adminToken = objectMapper.readTree(loginResult.getResponse().getContentAsString())
+                .get("accessToken")
+                .asString();
+    }
+
+    private ResultActions performAuthed(MockHttpServletRequestBuilder requestBuilder) throws Exception {
+        return mockMvc.perform(requestBuilder.header("Authorization", "Bearer " + adminToken));
     }
 
     @Test
     void categoryCrudAndValidationAndDuplicateHandling() throws Exception {
         // Validation error -> 400 with fieldErrors
-        mockMvc.perform(post("/api/categories")
+        performAuthed(post("/api/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CategoryRequest(" ", "desc", true))))
                 .andExpect(status().isBadRequest())
@@ -92,7 +111,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.categoryName").exists());
 
         // Create -> 201 + Location
-        MvcResult createResult = mockMvc.perform(post("/api/categories")
+        MvcResult createResult = performAuthed(post("/api/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CategoryRequest("Electronics", "Devices", true))))
@@ -106,7 +125,7 @@ class ApiIntegrationTest {
         long categoryId = readId(createResult, "categoryId");
 
         // Duplicate (case-insensitive) -> 409
-        mockMvc.perform(post("/api/categories")
+        performAuthed(post("/api/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CategoryRequest("electronics", "Dup", true))))
@@ -114,16 +133,16 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.categoryName").exists());
 
         // Read all & by ID
-        mockMvc.perform(get("/api/categories"))
+        performAuthed(get("/api/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mockMvc.perform(get("/api/categories/{id}", categoryId))
+        performAuthed(get("/api/categories/{id}", categoryId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description").value("Devices"));
 
         // Update -> 200
-        mockMvc.perform(put("/api/categories/{id}", categoryId)
+        performAuthed(put("/api/categories/{id}", categoryId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CategoryRequest("Consumer Electronics", "Updated desc", true))))
@@ -132,10 +151,10 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.description").value("Updated desc"));
 
         // Delete unreferenced -> 204 and 404 afterwards
-        mockMvc.perform(delete("/api/categories/{id}", categoryId))
+        performAuthed(delete("/api/categories/{id}", categoryId))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/categories/{id}", categoryId))
+        performAuthed(get("/api/categories/{id}", categoryId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
@@ -145,7 +164,7 @@ class ApiIntegrationTest {
         long categoryId = createCategory("Peripherals", "Input devices");
 
         // Create -> 201 with lowercase 'sku' JSON key
-        MvcResult createResult = mockMvc.perform(post("/api/products")
+        MvcResult createResult = performAuthed(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new ProductRequest("Wireless Mouse", "wm-1001", categoryId,
@@ -160,7 +179,7 @@ class ApiIntegrationTest {
         long productId = readId(createResult, "productId");
 
         // Duplicate SKU -> 409
-        mockMvc.perform(post("/api/products")
+        performAuthed(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new ProductRequest("Clone Mouse", "WM-1001", categoryId,
@@ -169,7 +188,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.sku").exists());
 
         // Negative price & stock -> 400
-        mockMvc.perform(post("/api/products")
+        performAuthed(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new ProductRequest("Bad Product", "bp-1", categoryId,
@@ -179,7 +198,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.stockQuantity").exists());
 
         // Unknown category -> 404
-        mockMvc.perform(post("/api/products")
+        performAuthed(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new ProductRequest("Orphan", "or-1", 99999L,
@@ -187,7 +206,7 @@ class ApiIntegrationTest {
                 .andExpect(status().isNotFound());
 
         // Update -> 200
-        mockMvc.perform(put("/api/products/{id}", productId)
+        performAuthed(put("/api/products/{id}", productId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new ProductRequest("Pro Wireless Mouse", "wm-1001", categoryId,
@@ -198,39 +217,39 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.stockQuantity").value(20));
 
         // Read all & by ID
-        mockMvc.perform(get("/api/products"))
+        performAuthed(get("/api/products"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mockMvc.perform(get("/api/products/{id}", productId))
+        performAuthed(get("/api/products/{id}", productId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sku").value("WM-1001"));
 
         // Deleting category with product soft-deactivates it instead of deleting
-        mockMvc.perform(delete("/api/categories/{id}", categoryId))
+        performAuthed(delete("/api/categories/{id}", categoryId))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/categories/{id}", categoryId))
+        performAuthed(get("/api/categories/{id}", categoryId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
         // Deleting unreferenced product removes it
-        mockMvc.perform(delete("/api/products/{id}", productId))
+        performAuthed(delete("/api/products/{id}", productId))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/products/{id}", productId))
+        performAuthed(get("/api/products/{id}", productId))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void customerCrudAndDuplicateEmailValidation() throws Exception {
         // Invalid email -> 400
-        mockMvc.perform(post("/api/customers")
+        performAuthed(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CustomerRequest("Bad Email", "not-an-email", "123", "Addr"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.email").exists());
 
-        MvcResult createResult = mockMvc.perform(post("/api/customers")
+        MvcResult createResult = performAuthed(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CustomerRequest("Asha Retailers", "Asha@Example.com", "+91-9876543210", "Bengaluru"))))
@@ -242,7 +261,7 @@ class ApiIntegrationTest {
         long customerId = readId(createResult, "customerId");
 
         // Duplicate email -> 409
-        mockMvc.perform(post("/api/customers")
+        performAuthed(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CustomerRequest("Other", "asha@example.com", "+91-1111111111", "Mysuru"))))
@@ -250,7 +269,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.email").exists());
 
         // Update -> 200
-        mockMvc.perform(put("/api/customers/{id}", customerId)
+        performAuthed(put("/api/customers/{id}", customerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CustomerRequest("Asha Retail Pvt Ltd", "asha@example.com", "+91-9876543211", "MG Road"))))
@@ -258,18 +277,18 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.customerName").value("Asha Retail Pvt Ltd"));
 
         // List & Get
-        mockMvc.perform(get("/api/customers"))
+        performAuthed(get("/api/customers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mockMvc.perform(get("/api/customers/{id}", customerId))
+        performAuthed(get("/api/customers/{id}", customerId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.address").value("MG Road"));
 
         // Delete unreferenced -> 204
-        mockMvc.perform(delete("/api/customers/{id}", customerId))
+        performAuthed(delete("/api/customers/{id}", customerId))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/customers/{id}", customerId))
+        performAuthed(get("/api/customers/{id}", customerId))
                 .andExpect(status().isNotFound());
     }
 
@@ -281,14 +300,14 @@ class ApiIntegrationTest {
         long customerId = createCustomer("Demo Store", "demo@example.com");
 
         // Invalid quantity 0 -> 400
-        mockMvc.perform(post("/api/orders")
+        performAuthed(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CreateOrderRequest(
                                 customerId, List.of(new OrderItemRequest(mouseId, 0)), null))))
                 .andExpect(status().isBadRequest());
 
         // Insufficient stock -> 409
-        mockMvc.perform(post("/api/orders")
+        performAuthed(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CreateOrderRequest(
                                 customerId, List.of(new OrderItemRequest(mouseId, 99)), null))))
@@ -296,7 +315,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.quantity").exists());
 
         // Create multi-product order -> 201
-        MvcResult orderResult = mockMvc.perform(post("/api/orders")
+        MvcResult orderResult = performAuthed(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CreateOrderRequest(
                                 customerId,
@@ -323,7 +342,7 @@ class ApiIntegrationTest {
         long mouseItemId = orderJson.get("items").get(0).get("orderItemId").asLong();
 
         // Update item quantity via PATCH /items/{itemId}
-        mockMvc.perform(patch("/api/orders/{orderId}/items/{itemId}", orderId, mouseItemId)
+        performAuthed(patch("/api/orders/{orderId}/items/{itemId}", orderId, mouseItemId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpdateOrderItemQuantityRequest(3))))
                 .andExpect(status().isOk())
@@ -331,7 +350,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.grandTotal").value(150.00));
 
         // Replace items via PUT /items
-        mockMvc.perform(put("/api/orders/{orderId}/items", orderId)
+        performAuthed(put("/api/orders/{orderId}/items", orderId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpdateOrderItemsRequest(List.of(
                                 new OrderItemRequest(mouseId, 2),
@@ -341,7 +360,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.subtotal").value(200.00));
 
         // Dashboard reflects 1 low-stock active product (mouse stock 8 - 2 = 6 <= 10) and sales 200.00
-        mockMvc.perform(get("/api/dashboard"))
+        performAuthed(get("/api/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCategories").value(1))
                 .andExpect(jsonPath("$.totalProducts").value(2))
@@ -354,25 +373,25 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.lowStockProducts", hasSize(1)));
 
         // Customer with orders cannot be deleted -> 409
-        mockMvc.perform(delete("/api/customers/{id}", customerId))
+        performAuthed(delete("/api/customers/{id}", customerId))
                 .andExpect(status().isConflict());
 
         // Product referenced in order is soft-deactivated on DELETE
-        mockMvc.perform(delete("/api/products/{id}", keyboardId))
+        performAuthed(delete("/api/products/{id}", keyboardId))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/products/{id}", keyboardId))
+        performAuthed(get("/api/products/{id}", keyboardId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
         // Invalid status jump -> 409
-        mockMvc.perform(patch("/api/orders/{id}/status", orderId)
+        performAuthed(patch("/api/orders/{id}/status", orderId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new UpdateOrderStatusRequest(OrderStatus.DELIVERED, "Jump"))))
                 .andExpect(status().isConflict());
 
         // Valid transition PENDING -> CONFIRMED -> 200
-        mockMvc.perform(patch("/api/orders/{id}/status", orderId)
+        performAuthed(patch("/api/orders/{id}/status", orderId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new UpdateOrderStatusRequest(OrderStatus.CONFIRMED, "Verified"))))
@@ -380,23 +399,23 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
         // Cancel via DELETE /api/orders/{id} -> 204 and restores stock
-        mockMvc.perform(delete("/api/orders/{id}", orderId))
+        performAuthed(delete("/api/orders/{id}", orderId))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/products/{id}", mouseId))
+        performAuthed(get("/api/products/{id}", mouseId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stockQuantity").value(8));
 
         // Double cancellation via DELETE returns 409 and does NOT restore stock twice
-        mockMvc.perform(delete("/api/orders/{id}", orderId))
+        performAuthed(delete("/api/orders/{id}", orderId))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(get("/api/products/{id}", mouseId))
+        performAuthed(get("/api/products/{id}", mouseId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stockQuantity").value(8));
 
         // History contains PENDING -> CONFIRMED -> CANCELLED
-        mockMvc.perform(get("/api/orders/{id}/history", orderId))
+        performAuthed(get("/api/orders/{id}/history", orderId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].status").value("PENDING"))
@@ -404,7 +423,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$[2].status").value("CANCELLED"));
 
         // Dashboard excludes cancelled order from totalSalesAmount
-        mockMvc.perform(get("/api/dashboard"))
+        performAuthed(get("/api/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalOrders").value(1))
                 .andExpect(jsonPath("$.totalSalesAmount").value(0.00));
@@ -413,7 +432,7 @@ class ApiIntegrationTest {
     }
 
     private long createCategory(String name, String description) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/categories")
+        MvcResult result = performAuthed(post("/api/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CategoryRequest(name, description, true))))
                 .andExpect(status().isCreated())
@@ -423,7 +442,7 @@ class ApiIntegrationTest {
 
     private long createProduct(String name, String sku, long categoryId,
                                String price, int stock, boolean active) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/products")
+        MvcResult result = performAuthed(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new ProductRequest(name, sku, categoryId, new BigDecimal(price), stock, active))))
@@ -433,7 +452,7 @@ class ApiIntegrationTest {
     }
 
     private long createCustomer(String name, String email) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/customers")
+        MvcResult result = performAuthed(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new CustomerRequest(name, email, "+91-9876543210", "Bengaluru"))))
